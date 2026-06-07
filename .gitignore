@@ -5,6 +5,10 @@ __pycache__
 
 # Database
 *.db
+instance
+
+# Environment config
+.env
 
 # Logs
 logs

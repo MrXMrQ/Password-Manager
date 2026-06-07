@@ -3,13 +3,25 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import relationship
 from sqlalchemy import text
+from dotenv import load_dotenv
 
 import uuid
+import os
+
+# Environemnt var
+load_dotenv()
+port = os.environ['PORT']
+debug_mode = os.getenv("DEBUG") == "True"
+db_uri = os.getenv("DATABASE_URL")
+secret_key = os.getenv("SECRET_KEY")
+track_modifications = os.getenv("TRACK_MODIFICATIONS")
+
 
 app = Flask(__name__)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///passwords.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_DATABASE_URI'] = db_uri
+app.config['SECRET_KEY'] = secret_key
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = track_modifications
 
 db = SQLAlchemy(app)
 
@@ -87,4 +99,4 @@ def login():
     
     return jsonify({"error": "Invalid email or password"}), 401
 
-app.run(port=5000)
+app.run(port=port)
