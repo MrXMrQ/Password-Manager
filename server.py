@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import relationship
 from sqlalchemy import text
 from dotenv import load_dotenv
+from werkzeug.security import generate_password_hash, check_password_hash
 
 import uuid
 import os
@@ -68,13 +69,14 @@ def register():
     data = request.get_json()
     email = data.get("email")
     password = data.get("password")
+    password_hash = generate_password_hash(password)
 
     existing_user = User.query.filter_by(email=email).first()
     if existing_user:
         return jsonify({"error": "User with this email already exists"}), 409
 
     try:
-        new_user = User(email=email, password=password)
+        new_user = User(email=email, password=password_hash)
         db.session.add(new_user)
         db.session.commit()
         return jsonify({"message": "Successfully created new user"}), 201
@@ -91,7 +93,7 @@ def login():
     
     user = User.query.filter_by(email=email).first()
     
-    if user and user.password == password:
+    if user and check_password_hash(user.password, password):                 
         return jsonify({
             "message": "Successfully logged in!", 
             "uuid": user.id
