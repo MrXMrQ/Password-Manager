@@ -33,9 +33,9 @@ class User(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
     
-    passwords = relationship("Passwords", back_populates="user", lazy=True)
+    passwords = relationship("Password", back_populates="user", lazy=True)
 
-class Passwords(db.Model):
+class Password(db.Model):
     __tablename__ = 'passwords'
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(120), nullable=False)
@@ -100,5 +100,60 @@ def login():
         }), 200
     
     return jsonify({"error": "Invalid email or password"}), 401
+
+@app.route("/addPassword", methods=['POST'])
+def add_password():
+    data = request.get_json()
+    username = data.get("username")
+    password = data.get("password")
+    website = data.get("website")
+    user_id = data.get("uuid")
+    
+    if username is None:
+        return jsonify({"error": "username is null!"}), 422
+    
+    if password is None:
+        return jsonify({"error": "password is null!"}), 422
+    
+    if user_id is None:
+        return jsonify({"error": "user_id is null!"}), 422
+    
+    try:
+        new_password = Password(username=username, password=password, website=website, user_id=user_id)
+        db.session.add(new_password)
+        db.session.commit()
+        return jsonify({"message": f"Successfully created new password for user {user_id}"}), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": "An internal error occurred"}), 500
+
+@app.route("/removePassword", methods=['POST'])
+def remove_password():
+    data = request.get_json()
+
+# getting one password for a specific user
+@app.route("/getPassword", methods=['GET'])
+def get_password():
+    data = request.get_json()
+
+# getting all passwords for a specific user
+@app.route("/getPasswordList", methods=['GET'])
+def get_password_list():
+    data = request.get_json()
+    user_id = data.get("uuid")
+    
+    passwords = Password.query.filter_by(user_id=user_id).all()
+    
+    password_list = [
+        {
+            "id": p.id,
+            "username": p.username,
+            "password": p.password,
+            "website": p.website,
+            "uuid": p.user_id,
+        } for p in passwords
+    ]
+    
+    return jsonify({"passwords": password_list})
 
 app.run(port=port)
