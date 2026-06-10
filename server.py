@@ -1,4 +1,5 @@
 from flask import Flask, jsonify, request
+from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import relationship
@@ -19,6 +20,8 @@ track_modifications = os.getenv("TRACK_MODIFICATIONS")
 
 
 app = Flask(__name__)
+
+CORS(app)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_uri
 app.config['SECRET_KEY'] = secret_key
@@ -156,4 +159,4 @@ def get_password_list():
     
     return jsonify({"passwords": password_list})
 
-app.run(port=port)
+app.run(host='0.0.0.0', port=port, debug=debug_mode)
