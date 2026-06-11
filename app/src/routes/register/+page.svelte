@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Register from "../../components/register/register.svelte";
+    import Register from "../../components/register/Register.svelte";
 </script>
 
 <Register />

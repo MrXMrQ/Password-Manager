@@ -1,5 +1,10 @@
 <script lang="ts">
-    import Login from "../components/login/login.svelte";
+    import { goto } from '$app/navigation';
+    import { onMount } from 'svelte';
+
+    onMount(() => {
+        goto('/login');
+    });
 </script>
 
-<Login />
+<h1>Redirecting...</h1>
