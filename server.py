@@ -1,4 +1,5 @@
 from flask import Flask, jsonify, request
+from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +16,8 @@ load_dotenv()
 port = os.environ['PORT']
 debug_mode = os.getenv("DEBUG") == "True"
 db_uri = os.getenv("DATABASE_URL")
-secret_key = os.getenv("SECRET_KEY")
+flask_secret_key = os.getenv("SECRET_FLASK_KEY")
+jwt_secret_key = os.getenv("SECRET_JWT_KEY")
 track_modifications = os.getenv("TRACK_MODIFICATIONS")
 
 
@@ -24,9 +26,11 @@ app = Flask(__name__)
 CORS(app)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_uri
-app.config['SECRET_KEY'] = secret_key
+app.config['SECRET_KEY'] = flask_secret_key
+app.config['JWT_SECRET_KEY'] = jwt_secret_key
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = track_modifications
 
+jwt = JWTManager(app)
 db = SQLAlchemy(app)
 
 class User(db.Model):
@@ -86,6 +90,7 @@ def register():
     
     except Exception as e:
         db.session.rollback()
+        print(f"Register User Error: {e}")
         return jsonify({"error": "An internal error occurred"}), 500
 
 @app.route("/login", methods=['POST'])
@@ -96,54 +101,20 @@ def login():
     
     user = User.query.filter_by(email=email).first()
     
-    if user and check_password_hash(user.password, password):                 
+    if user and check_password_hash(user.password, password):
+        access_token = create_access_token(identity=user.id)
+                         
         return jsonify({
             "message": "Successfully logged in!", 
-            "uuid": user.id
+            "token": access_token
         }), 200
     
     return jsonify({"error": "Invalid email or password"}), 401
 
-@app.route("/addPassword", methods=['POST'])
-def add_password():
-    data = request.get_json()
-    username = data.get("username")
-    password = data.get("password")
-    website = data.get("website")
-    user_id = data.get("uuid")
-    
-    if username is None:
-        return jsonify({"error": "username is null!"}), 422
-    
-    if password is None:
-        return jsonify({"error": "password is null!"}), 422
-    
-    if user_id is None:
-        return jsonify({"error": "user_id is null!"}), 422
-    
-    try:
-        new_password = Password(username=username, password=password, website=website, user_id=user_id)
-        db.session.add(new_password)
-        db.session.commit()
-        return jsonify({"message": f"Successfully created new password for user {user_id}"}), 201
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": "An internal error occurred"}), 500
-
-@app.route("/removePassword", methods=['POST'])
-def remove_password():
-    data = request.get_json()
-
-# getting one password for a specific user
-@app.route("/getPassword", methods=['GET'])
-def get_password():
-    data = request.get_json()
-
-# getting all passwords for a specific user
 @app.route("/getPasswordList", methods=['GET'])
+@jwt_required()
 def get_password_list():
-    data = request.get_json()
-    user_id = data.get("uuid")
+    user_id = get_jwt_identity()
     
     passwords = Password.query.filter_by(user_id=user_id).all()
     
@@ -158,5 +129,55 @@ def get_password_list():
     ]
     
     return jsonify({"passwords": password_list})
+
+@app.route("/addPassword", methods=['POST'])
+@jwt_required()
+def add_password():
+    data = request.get_json()
+    username = data.get("username")
+    password = data.get("password")
+    website = data.get("website")
+    user_id = get_jwt_identity()
+    
+    if username is None:
+        return jsonify({"error": "username is null!"}), 422
+    
+    if password is None:
+        return jsonify({"error": "password is null!"}), 422
+    
+    try:
+        new_password = Password(username=username, password=password, website=website, user_id=user_id)
+        db.session.add(new_password)
+        db.session.commit()
+        return jsonify({"message": "Successfully created new password!"}), 201
+    except Exception as e:
+        db.session.rollback()
+        print(f"Add Password Error: {e}")
+        return jsonify({"error": "An internal error occurred"}), 500
+
+@app.route("/removePassword", methods=['POST'])
+@jwt_required()
+def remove_password():
+    data = request.get_json()
+    password_id = data.get("id")
+    
+    if password_id is None:
+        return jsonify({"error": "password id is missing!"}), 422
+    
+    user_id = get_jwt_identity()
+    
+    password_entry = Password.query.filter_by(id=password_id, user_id=user_id).first()
+    
+    if not password_entry:
+        return jsonify({"error": "Password entry not found or unauthorized"}), 404
+    
+    try:
+        db.session.delete(password_entry)
+        db.session.commit()
+        return jsonify({"message": f"Successfully deleted password with ID {password_id}"}), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"Remove Password Error: {e}")
+        return jsonify({"error": "An internal error occurred"}), 500
 
 app.run(host='0.0.0.0', port=port, debug=debug_mode)
