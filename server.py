@@ -1,3 +1,5 @@
+from crypt import methods
+
 from flask import Flask, jsonify, request
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 from flask_cors import CORS
@@ -129,7 +131,7 @@ def login():
     
     return jsonify({"error": "Invalid email or password"}), 401
 
-@app.route("/getPasswordList", methods=['GET'])
+@app.route("/get-password-list", methods=['GET'])
 @jwt_required()
 def get_password_list():
     user_id = get_jwt_identity()
@@ -148,7 +150,7 @@ def get_password_list():
     
     return jsonify({"passwords": password_list})
 
-@app.route("/addPassword", methods=['POST'])
+@app.route("/add-password", methods=['POST'])
 @jwt_required()
 def add_password():
     data = request.get_json()
@@ -173,7 +175,7 @@ def add_password():
         print(f"Add Password Error: {e}")
         return jsonify({"error": "An internal error occurred"}), 500
 
-@app.route("/removePassword", methods=['POST'])
+@app.route("/remove-password", methods=['POST'])
 @jwt_required()
 def remove_password():
     data = request.get_json()
@@ -197,5 +199,41 @@ def remove_password():
         db.session.rollback()
         print(f"Remove Password Error: {e}")
         return jsonify({"error": "An internal error occurred"}), 500
+    
+@app.route("/edit-password", methods=['POST'])
+@jwt_required()
+def edit_password():
+    data = request.get_json()
+    password_id = data.get("id")
+    
+    user_id = get_jwt_identity()
+    
+    if password_id is None:
+        return jsonify({"error": "Password ID is required!"}), 422
+    
+    password_entry = Password.query.filter_by(id=password_id, user_id=user_id).first()
+    
+    if not password_entry:
+        return jsonify({"error": "Password entry not found or unauthorized"}), 404
+    
+    if "username" in data:
+        password_entry.username = data.get("username")
+        
+    if "password" in data:
+        password_entry.password = data.get("password")
+        
+    if "website" in data:
+        password_entry.website = data.get("website")
+        
+    try:
+        db.session.commit()
+        return jsonify({"message": f"Password with ID {password_id} successfully updated!"}), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"Edit Password Error: {e}")
+        return jsonify({"error": "An internal error occurred"}), 500
+    
+    
+        
 
 app.run(host='0.0.0.0', port=port, debug=debug_mode)
