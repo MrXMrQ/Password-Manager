@@ -7,6 +7,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy import text
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import timedelta
 
 import uuid
 import os
@@ -18,16 +19,33 @@ debug_mode = os.getenv("DEBUG") == "True"
 db_uri = os.getenv("DATABASE_URL")
 flask_secret_key = os.getenv("SECRET_FLASK_KEY")
 jwt_secret_key = os.getenv("SECRET_JWT_KEY")
+jwt_access_token_expiring_time = os.getenv("JWT_ACCESS_TOKEN_EXPIRING_TIME")
 track_modifications = os.getenv("TRACK_MODIFICATIONS")
 
-
 app = Flask(__name__)
+
+def get_jwt_expiry(env_value: float | str) -> timedelta:
+    value_str = str(env_value)
+    
+    if "." not in value_str:
+        value_str += ".0"
+        
+    hours_str, minutes_str = value_str.split(".")
+    
+    if len(minutes_str) == 1:
+        minutes_str += "0"
+        
+    hours = int(hours_str)
+    minutes = int(minutes_str)
+        
+    return timedelta(hours=hours, minutes=minutes)
 
 CORS(app)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_uri
 app.config['SECRET_KEY'] = flask_secret_key
 app.config['JWT_SECRET_KEY'] = jwt_secret_key
+app.config['JWT_ACCESS_TOKEN_EXPIRES'] = get_jwt_expiry(jwt_access_token_expiring_time)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = track_modifications
 
 jwt = JWTManager(app)
