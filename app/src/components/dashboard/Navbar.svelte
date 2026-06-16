@@ -1,6 +1,7 @@
 <script lang="ts">
     import PasswortListe from '../password-list/PasswordList.svelte';
     import PasswordGenerator from '../password-gen/PasswordGenerator.svelte';
+    import PasswordAdder from '../password-add/PasswordAdder.svelte';
 
     let activeTab = $state(0); 
 </script>
@@ -25,6 +26,14 @@
         >
             Password Generator
         </button>
+
+        <button 
+            class="nav-btn" 
+            class:active={activeTab === 2} 
+            onclick={() => activeTab = 2}
+        >
+            + Password
+        </button>
     </nav>
 
     <main class="content-area">
@@ -32,6 +41,8 @@
             <PasswortListe />
         {:else if activeTab === 1}
             <PasswordGenerator />
+        {:else if activeTab === 2}
+            <PasswordAdder />
         {/if}
     </main>
 
