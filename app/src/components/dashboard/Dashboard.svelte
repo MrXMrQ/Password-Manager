@@ -1,23 +1,15 @@
 <script lang="ts">
-    import Header from "./Header.svelte";
+    import Header from "../banner/Banner.svelte";
+    import Navbar from "./Navbar.svelte";
 
 
 </script>
 
 <div>
     <Header />
-    <div class="nav-bar">
-        A
-    </div>
+    <Navbar />
 </div>
 
 <style>
 
-    .nav-bar {
-        background-color: red;
-        display: flex;
-        flex-direction:  column;
-        align-items: center;
-        gap: 12px
-    }
 </style>
