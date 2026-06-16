@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { goto } from '$app/navigation';
     import { PUBLIC_API_URL } from '$env/static/public';
     import InputField from '../InputField.svelte';
 
@@ -52,6 +53,13 @@
 
             const data = await response.json();
             console.log('Success:', data);
+
+            if (data.token) {
+                localStorage.setItem('userToken', data.token);
+                goto('/dashboard')
+            } else {
+                emailError = 'Token wurde vom Server nicht übergeben.';
+            }
             
         } catch (error) {
             emailError = 'Verbindung zum Server fehlgeschlagen';
@@ -83,7 +91,7 @@
             
             <InputField 
                 label="Email" 
-                id="username" 
+                id="email" 
                 type="email" 
                 bind:value={email} 
                 error={emailError} 

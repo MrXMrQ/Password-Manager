@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { goto } from '$app/navigation';
     import { PUBLIC_API_URL } from '$env/static/public';
     import InputField from '../InputField.svelte';
 
@@ -52,6 +53,7 @@
 
             const data = await response.json();
             console.log('Success:', data);
+            goto('/login')
             
         } catch (error) {
             emailError = 'Verbindung zum Server fehlgeschlagen';
