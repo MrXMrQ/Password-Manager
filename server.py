@@ -60,7 +60,7 @@ class User(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
     
-    passwords = relationship("Password", back_populates="user", lazy=True)
+    passwords = relationship("Password", back_populates="user", lazy=True, cascade="all, delete-orphan")
 
 class Password(db.Model):
     __tablename__ = 'passwords'
@@ -111,6 +111,27 @@ def register():
     except Exception as e:
         db.session.rollback()
         print(f"Register User Error: {e}")
+        return jsonify({"error": "An internal error occurred"}), 500
+    
+@app.route("/delete-user", methods=['DELETE'])
+@jwt_required()
+def delete_user():
+    user_id = get_jwt_identity()
+    
+    user = db.session.get(User, user_id)
+    
+    if not user:
+        return jsonify({"error": "No user found!"}), 404
+        
+    try:
+        db.session.delete(user)
+        db.session.commit()
+        
+        return jsonify({"message": "Successfully deleted user!"}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Delete User Error: {e}")
         return jsonify({"error": "An internal error occurred"}), 500
 
 @app.route("/login", methods=['POST'])
@@ -175,7 +196,7 @@ def add_password():
         print(f"Add Password Error: {e}")
         return jsonify({"error": "An internal error occurred"}), 500
 
-@app.route("/remove-password", methods=['POST'])
+@app.route("/remove-password", methods=['DELETE'])
 @jwt_required()
 def remove_password():
     data = request.get_json()
@@ -200,7 +221,7 @@ def remove_password():
         print(f"Remove Password Error: {e}")
         return jsonify({"error": "An internal error occurred"}), 500
     
-@app.route("/edit-password", methods=['POST'])
+@app.route("/edit-password", methods=['PATCH'])
 @jwt_required()
 def edit_password():
     data = request.get_json()
