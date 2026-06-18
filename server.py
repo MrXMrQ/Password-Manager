@@ -7,8 +7,11 @@ from sqlalchemy.orm import relationship
 from sqlalchemy import text
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
+from cryptography.fernet import Fernet
 from datetime import timedelta
 
+import hmac
+import hashlib
 import uuid
 import os
 
@@ -21,6 +24,38 @@ flask_secret_key = os.getenv("SECRET_FLASK_KEY")
 jwt_secret_key = os.getenv("SECRET_JWT_KEY")
 jwt_access_token_expiring_time = os.getenv("JWT_ACCESS_TOKEN_EXPIRING_TIME")
 track_modifications = os.getenv("TRACK_MODIFICATIONS")
+
+encryption_key = os.getenv("ENCRYPTION_KEY")
+
+if not encryption_key:
+    raise RuntimeError(
+        "ENCRYPTION_KEY is not set. "
+        "Generate one with: python3 -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+    )
+fernet = Fernet(encryption_key.encode())
+
+
+def encrypt_field(value: str | None) -> str | None:
+    """Encrypt a plaintext string for storage."""
+    if not value:
+        return value
+    return fernet.encrypt(value.encode()).decode()
+
+
+def decrypt_field(value: str | None) -> str | None:
+    """Decrypt a stored value."""
+    if not value:
+        return value
+    return fernet.decrypt(value.encode()).decode()
+
+
+def hash_email(email: str) -> str:
+    """Deterministic HMAC-SHA256 of a normalised email for database lookups."""
+    return hmac.new(
+        key=encryption_key.encode(),
+        msg=email.lower().strip().encode(),
+        digestmod=hashlib.sha256
+    ).hexdigest()
 
 app = Flask(__name__)
 
@@ -55,17 +90,18 @@ class User(db.Model):
     __tablename__ = 'users'
     
     id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    email = db.Column(db.String(120), unique=True, nullable=False)
-    password = db.Column(db.String(200), nullable=False)
+    email = db.Column(db.Text, nullable=False)                        # stored encrypted
+    email_hash = db.Column(db.String(64), unique=True, nullable=False) # HMAC-SHA256 for lookup
+    password = db.Column(db.String(200), nullable=False)               # bcrypt hash
     
     passwords = relationship("Password", back_populates="user", lazy=True, cascade="all, delete-orphan")
 
 class Password(db.Model):
     __tablename__ = 'passwords'
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(120), nullable=False)
-    password = db.Column(db.String(200), nullable=False)
-    website = db.Column(db.String(200), nullable=True)
+    username = db.Column(db.Text, nullable=False)   
+    password = db.Column(db.Text, nullable=False)   
+    website = db.Column(db.Text, nullable=True)     
     
     user_id = db.Column(db.String(36), db.ForeignKey('users.id'), nullable=False)
     
@@ -92,16 +128,20 @@ def health_check():
 @app.route("/register", methods=['POST'])
 def register():
     data = request.get_json()
-    email = data.get("email")
+    email = data.get("email", "").lower().strip()
     password = data.get("password")
     password_hash = generate_password_hash(password)
 
-    existing_user = User.query.filter_by(email=email).first()
+    existing_user = User.query.filter_by(email_hash=hash_email(email)).first()
     if existing_user:
         return jsonify({"error": "User with this email already exists"}), 409
 
     try:
-        new_user = User(email=email, password=password_hash)
+        new_user = User(
+            email=encrypt_field(email),
+            email_hash=hash_email(email),
+            password=password_hash
+        )
         db.session.add(new_user)
         db.session.commit()
         return jsonify({"message": "Successfully created new user"}), 201
@@ -137,10 +177,10 @@ def delete_user():
 @app.route("/login", methods=['POST'])
 def login():
     data = request.get_json()
-    email = data.get("email")
+    email = data.get("email", "").lower().strip()
     password = data.get("password")
     
-    user = User.query.filter_by(email=email).first()
+    user = User.query.filter_by(email_hash=hash_email(email)).first()
     
     if user and check_password_hash(user.password, password):
         access_token = create_access_token(identity=user.id)
@@ -162,9 +202,9 @@ def get_password_list():
     password_list = [
         {
             "id": p.id,
-            "username": p.username,
-            "password": p.password,
-            "website": p.website,
+            "username": decrypt_field(p.username),
+            "password": decrypt_field(p.password),
+            "website":  decrypt_field(p.website),
             "uuid": p.user_id,
         } for p in passwords
     ]
@@ -187,7 +227,12 @@ def add_password():
         return jsonify({"error": "Password is required"}), 422
     
     try:
-        new_password = Password(username=username, password=password, website=website, user_id=user_id)
+        new_password = Password(
+            username=encrypt_field(username),
+            password=encrypt_field(password),
+            website=encrypt_field(website) if website else None,
+            user_id=user_id
+        )
         db.session.add(new_password)
         db.session.commit()
         return jsonify({"message": "Successfully created new password!"}), 201
@@ -213,38 +258,37 @@ def upload_csv():
     errors = []
     
     try:
+        existing_entries = Password.query.filter_by(user_id=user_id).all()
+        existing_set = {
+            (decrypt_field(p.username), decrypt_field(p.password), decrypt_field(p.website))
+            for p in existing_entries
+        }
+
         for idx, pwd_data in enumerate(passwords_list):
             try:
                 username = pwd_data.get("username", "").strip()
                 password = pwd_data.get("password", "").strip()
                 website = pwd_data.get("website", "").strip() or None
-                
+
                 if not username or not password:
                     failed_count += 1
                     errors.append(f"Row {idx + 1}: username and password are required")
                     continue
-                
-                existing = Password.query.filter_by(
-                    user_id=user_id,
-                    username=username,
-                    password=password,
-                    website=website
-                ).first()
-                
-                if existing:
+
+                if (username, password, website) in existing_set:
                     duplicate_count += 1
                     continue
-                
-                # Add new password
+
                 new_password = Password(
-                    username=username, 
-                    password=password, 
-                    website=website, 
+                    username=encrypt_field(username),
+                    password=encrypt_field(password),
+                    website=encrypt_field(website) if website else None,
                     user_id=user_id
                 )
                 db.session.add(new_password)
+                existing_set.add((username, password, website))
                 successful_count += 1
-                
+
             except Exception as e:
                 failed_count += 1
                 errors.append(f"Row {idx + 1}: {str(e)}")
@@ -313,13 +357,13 @@ def edit_password():
         return jsonify({"error": "Password entry not found or unauthorized"}), 404
     
     if "username" in data:
-        password_entry.username = data.get("username")
+        password_entry.username = encrypt_field(data.get("username"))
         
     if "password" in data:
-        password_entry.password = data.get("password")
+        password_entry.password = encrypt_field(data.get("password"))
         
     if "website" in data:
-        password_entry.website = data.get("website")
+        password_entry.website = encrypt_field(data.get("website")) if data.get("website") else None
         
     try:
         db.session.commit()
