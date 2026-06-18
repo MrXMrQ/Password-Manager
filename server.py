@@ -1,5 +1,3 @@
-from crypt import methods
-
 from flask import Flask, jsonify, request
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 from flask_cors import CORS
@@ -14,7 +12,7 @@ from datetime import timedelta
 import uuid
 import os
 
-# Environemnt var
+# Load environment variables
 load_dotenv()
 port = os.environ['PORT']
 debug_mode = os.getenv("DEBUG") == "True"
@@ -83,7 +81,7 @@ def health_check():
         db.session.execute(text('SELECT 1'))
         db_status = "connected"
     except Exception as e:
-        print(f"Health Check DB Error: {e}")
+        print(f"Health check: database error - {e}")
         db_status = "down"
         
     return jsonify({
@@ -110,7 +108,7 @@ def register():
     
     except Exception as e:
         db.session.rollback()
-        print(f"Register User Error: {e}")
+        print(f"Register: failed to create user - {e}")
         return jsonify({"error": "An internal error occurred"}), 500
     
 @app.route("/delete-user", methods=['DELETE'])
@@ -183,10 +181,10 @@ def add_password():
     user_id = get_jwt_identity()
     
     if username is None:
-        return jsonify({"error": "username is null!"}), 422
+        return jsonify({"error": "Username is required"}), 422
     
     if password is None:
-        return jsonify({"error": "password is null!"}), 422
+        return jsonify({"error": "Password is required"}), 422
     
     try:
         new_password = Password(username=username, password=password, website=website, user_id=user_id)
@@ -195,8 +193,83 @@ def add_password():
         return jsonify({"message": "Successfully created new password!"}), 201
     except Exception as e:
         db.session.rollback()
-        print(f"Add Password Error: {e}")
+        print(f"Add password: failed to save entry - {e}")
         return jsonify({"error": "An internal error occurred"}), 500
+
+@app.route("/upload-csv", methods=['POST'])
+@jwt_required()
+def upload_csv():
+    """Upload multiple passwords from CSV with duplicate checking"""
+    data = request.get_json()
+    passwords_list = data.get("passwords", [])
+    user_id = get_jwt_identity()
+    
+    if not passwords_list or not isinstance(passwords_list, list):
+        return jsonify({"error": "passwords must be a non-empty array"}), 422
+    
+    successful_count = 0
+    duplicate_count = 0
+    failed_count = 0
+    errors = []
+    
+    try:
+        for idx, pwd_data in enumerate(passwords_list):
+            try:
+                username = pwd_data.get("username", "").strip()
+                password = pwd_data.get("password", "").strip()
+                website = pwd_data.get("website", "").strip() or None
+                
+                if not username or not password:
+                    failed_count += 1
+                    errors.append(f"Row {idx + 1}: username and password are required")
+                    continue
+                
+                existing = Password.query.filter_by(
+                    user_id=user_id,
+                    username=username,
+                    password=password,
+                    website=website
+                ).first()
+                
+                if existing:
+                    duplicate_count += 1
+                    continue
+                
+                # Add new password
+                new_password = Password(
+                    username=username, 
+                    password=password, 
+                    website=website, 
+                    user_id=user_id
+                )
+                db.session.add(new_password)
+                successful_count += 1
+                
+            except Exception as e:
+                failed_count += 1
+                errors.append(f"Row {idx + 1}: {str(e)}")
+                continue
+        
+        db.session.commit()
+        
+        return jsonify({
+            "message": f"CSV upload completed: {successful_count} added, {duplicate_count} duplicates",
+            "added": successful_count,
+            "duplicates": duplicate_count,
+            "failed": failed_count,
+            "total": len(passwords_list),
+            "errors": errors if errors else None
+        }), 201 if successful_count > 0 else 400
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"CSV upload: unexpected error - {e}")
+        return jsonify({
+            "error": "CSV upload failed",
+            "added": successful_count,
+            "duplicates": duplicate_count,
+            "failed": failed_count
+        }), 500
 
 @app.route("/remove-password", methods=['DELETE'])
 @jwt_required()
@@ -205,7 +278,7 @@ def remove_password():
     password_id = data.get("id")
     
     if password_id is None:
-        return jsonify({"error": "password id is missing!"}), 422
+        return jsonify({"error": "Password ID is required"}), 422
     
     user_id = get_jwt_identity()
     
@@ -220,7 +293,7 @@ def remove_password():
         return jsonify({"message": f"Successfully deleted password with ID {password_id}"}), 200
     except Exception as e:
         db.session.rollback()
-        print(f"Remove Password Error: {e}")
+        print(f"Remove password: failed to delete entry {password_id} - {e}")
         return jsonify({"error": "An internal error occurred"}), 500
     
 @app.route("/edit-password", methods=['PATCH'])
@@ -232,7 +305,7 @@ def edit_password():
     user_id = get_jwt_identity()
     
     if password_id is None:
-        return jsonify({"error": "Password ID is required!"}), 422
+        return jsonify({"error": "Password ID is required"}), 422
     
     password_entry = Password.query.filter_by(id=password_id, user_id=user_id).first()
     
@@ -253,10 +326,7 @@ def edit_password():
         return jsonify({"message": f"Password with ID {password_id} successfully updated!"}), 200
     except Exception as e:
         db.session.rollback()
-        print(f"Edit Password Error: {e}")
+        print(f"Edit password: failed to update entry {password_id} - {e}")
         return jsonify({"error": "An internal error occurred"}), 500
-    
-    
-        
 
 app.run(host='0.0.0.0', port=port, debug=debug_mode)
