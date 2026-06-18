@@ -18,15 +18,15 @@
         let hasValidationError = false;
 
         if (!email.trim()) {
-            emailError = 'Gib eine E-Mail-Adresse ein';
+            emailError = 'Please enter an email address';
             hasValidationError = true;
         } else if (!email.includes('@')) {
-            emailError = 'Die E-Mail-Adresse ist ungültig';
+            emailError = 'Invalid email address';
             hasValidationError = true;
         }
 
         if (!password.trim()) {
-            passwordError = 'Gib ein Passwort ein';
+            passwordError = 'Please enter a password';
             hasValidationError = true;
         }
 
@@ -43,20 +43,19 @@
                 const errorData = await response.json();
                 
                 if (response.status === 401) {
-                    emailError = 'Falsches Passwort oder falsche Mail-Adresse';
-                    passwordError = 'Falsches Passwort oder falsche Mail-Adresse';
+                    emailError = 'Invalid email or password';
+                    passwordError = 'Invalid email or password';
                 } else {
-                    emailError = errorData.error || 'Ein Fehler ist aufgetreten';
+                    emailError = errorData.error || 'An error occurred';
                 }
                 return;
             }
 
             const data = await response.json();
-            console.log('Success:', data);
             goto('/login')
             
         } catch (error) {
-            emailError = 'Verbindung zum Server fehlgeschlagen';
+            emailError = 'Connection to server failed';
         }
     }
 </script>
@@ -79,13 +78,13 @@
             </svg>
         </div>
 
-        <h2>Registrieren</h2>
+        <h2>Register</h2>
 
         <form onsubmit={register} novalidate>
             
             <InputField 
                 label="Email" 
-                id="username" 
+                id="email" 
                 type="email" 
                 bind:value={email} 
                 error={emailError} 
@@ -100,7 +99,7 @@
             />
 
             <div class="actions">
-                <a href="/login" class="create-account">Du hast bereits ein Konto?</a>
+                <a href="/login" class="create-account">Already have an account?</a>
                 <button type="submit" class="btn-login">
                     Register
                 </button>

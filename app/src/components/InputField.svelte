@@ -1,14 +1,12 @@
 <script lang="ts">
-    // Definition der Props für Svelte 5
     interface Props {
         label: string;
         id: string;
         type?: 'text' | 'email' | 'password';
-        value: string; // Wird bindbar gemacht
+        value: string;
         error?: string;
     }
 
-    // Nutzen von Destructuring und Runen
     let { 
         label, 
         id, 
@@ -17,10 +15,8 @@
         error = '' 
     }: Props = $props();
 
-    // Interner State für die Passwort-Sichtbarkeit
     let showPassword = $state(false);
 
-    // Dynamischer Input-Typ basierend auf dem Toggle-Zustand
     let inputType = $derived(type === 'password' ? (showPassword ? 'text' : 'password') : type);
 </script>
 
@@ -39,7 +35,7 @@
                 type="button" 
                 class="toggle-password" 
                 onclick={() => showPassword = !showPassword}
-                aria-label={showPassword ? "Passwort verbergen" : "Passwort anzeigen"}
+                aria-label={showPassword ? "Hide password" : "Show password"}
             >
                 {#if showPassword}
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
