@@ -19,9 +19,14 @@
     let isLoading = $state(false);
 
     const filteredPasswords = $derived(
-        $searchQuery.trim()
-            ? passwords.filter(p => p.website.toLowerCase().includes($searchQuery.toLowerCase().trim()))
-            : passwords
+        (() => {
+            const q = $searchQuery.trim().toLowerCase();
+            if (!q) return passwords;
+            return passwords.filter(p =>
+                p.website.toLowerCase().includes(q) ||
+                p.username.toLowerCase().includes(q)
+            );
+        })()
     );
 
     let isEditModalOpen = $state(false);
