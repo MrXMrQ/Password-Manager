@@ -84,7 +84,7 @@
                 triggerCopySuccess();
                 return;
             } catch (err) {
-                console.warn('Moderne Clipboard-API fehlgeschlagen, versuche Fallback...', err);
+                console.warn('Clipboard API failed, using fallback:', err);
             }
         }
 
@@ -107,10 +107,10 @@
             if (successful) {
                 triggerCopySuccess();
             } else {
-                throw new Error('Fallback-Kopieren schlug fehl');
+                throw new Error('Fallback copy failed');
             }
         } catch (err) {
-            console.error('Kopieren im Browser komplett blockiert:', err);
+            console.error('All clipboard methods failed:', err);
         }
     }
 
@@ -120,7 +120,7 @@
     }
 
     const passwordStrength = $derived(() => {
-        if (length < 1) return { label: 'Zu kurz', color: '#ef4444', width: '5%' };
+        if (length < 1) return { label: 'Too short', color: '#ef4444', width: '5%' };
         
         let score = 0;
         if (includeLowercase) score++;
@@ -130,10 +130,10 @@
 
         const totalScore = length * score;
 
-        if (totalScore < 24) return { label: 'Schwach', color: '#ef4444', width: '25%' };
+        if (totalScore < 24) return { label: 'Weak', color: '#ef4444', width: '25%' };
         if (totalScore < 45) return { label: 'Medium', color: '#f59e0b', width: '50%' };
-        if (totalScore < 65) return { label: 'Sicher', score: 3, color: '#10b981', width: '75%' };
-        return { label: 'Sehr Sicher', color: '#22c55e', width: '100%' };
+        if (totalScore < 65) return { label: 'Strong', color: '#10b981', width: '75%' };
+        return { label: 'Very Strong', color: '#22c55e', width: '100%' };
     });
 
     $effect(() => {
@@ -142,17 +142,17 @@
 </script>
 
 <div class="generator-card">
-    <h3>Passwort Generator</h3>
+    <h3>Password Generator</h3>
 
     <div class="output-container">
         <input 
             type="text" 
             readonly 
             value={generatedPassword} 
-            placeholder="Klicke auf Generieren"
+            placeholder="Click Generate"
         />
         <button onclick={copyToClipboard} class="btn-copy" disabled={!generatedPassword}>
-            {copied ? 'Kopiert! ✓' : 'Kopieren'}
+            {copied ? 'Copied!' : 'Copy'}
         </button>
     </div>
 
@@ -163,7 +163,7 @@
 
     <div class="settings">
         <div class="setting-row">
-            <label for="length-input">Passwortlänge: <strong>{length}</strong></label>
+            <label for="length-input">Password length: <strong>{length}</strong></label>
             <div class="range-wrapper">
                 <input 
                     id="length-input" 
@@ -181,28 +181,28 @@
         <div class="checkbox-grid">
             <label class="checkbox-label">
                 <input type="checkbox" bind:checked={includeUppercase} onchange={generatePassword} />
-                Großbuchstaben (A-Z)
+                Uppercase (A-Z)
             </label>
             
             <label class="checkbox-label">
                 <input type="checkbox" bind:checked={includeLowercase} onchange={generatePassword} />
-                Kleinbuchstaben (a-z)
+                Lowercase (a-z)
             </label>
             
             <label class="checkbox-label">
                 <input type="checkbox" bind:checked={includeNumbers} onchange={generatePassword} />
-                Zahlen (0-9)
+                Numbers (0-9)
             </label>
             
             <label class="checkbox-label">
                 <input type="checkbox" bind:checked={includeSymbols} onchange={generatePassword} />
-                Symbole (!@#$)
+                Symbols (!@#$)
             </label>
         </div>
     </div>
 
     <button onclick={generatePassword} class="btn-generate" disabled={!includeUppercase && !includeLowercase && !includeNumbers && !includeSymbols}>
-        Neues Passwort generieren
+        Generate Password
     </button>
 </div>
 
