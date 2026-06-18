@@ -17,7 +17,7 @@
         successMessage = '';
 
         if (!username.trim() || !password.trim()) {
-            errorMessage = 'Username und Passwort sind Pflichtfelder!';
+            errorMessage = 'Username and password are required.';
             return;
         }
 
@@ -29,7 +29,7 @@
 
         isSubmitting = true;
 
-        const websiteValue = website.trim() ? website.trim() : 'Keine Angabe';
+        const websiteValue = website.trim() ? website.trim() : null;
 
         try {
             const response = await fetch(`${PUBLIC_API_URL}/add-password`, {
@@ -53,19 +53,19 @@
 
             if (!response.ok) {
                 const errorData = await response.json();
-                errorMessage = errorData.error || "Fehler beim Erstellen des Passwortes";
+                errorMessage = errorData.error || "Failed to save password.";
                 return;
             }
 
-            successMessage = "Passwort erfolgreich hinzugefügt!";
+            successMessage = "Password saved successfully!";
             
             username = '';
             password = '';
             website = '';
 
         } catch (error) {
-            console.error("Netzwerkfehler:", error);
-            errorMessage = "Verbindung zum Server fehlgeschlagen.";
+            console.error("Network error while adding password:", error);
+            errorMessage = "Connection to server failed.";
         } finally {
             isSubmitting = false;
         }
@@ -73,22 +73,22 @@
 </script>
 
 <div class="add-password-container">
-    <h2>Neues Passwort anlegen</h2>
+    <h2>Add New Password</h2>
     
     <form onsubmit={addPassword}>
         <div class="input-group">
-            <label for="new-username">Username / E-Mail *</label>
+            <label for="new-username">Username / Email *</label>
             <input 
                 type="text" 
                 id="new-username" 
                 bind:value={username} 
-                placeholder="z.B. max.mustermann"
+                placeholder="e.g. max.mustermann"
                 required
             />
         </div>
 
         <div class="input-group">
-            <label for="new-password">Passwort *</label>
+            <label for="new-password">Password *</label>
             <input 
                 type="password" 
                 id="new-password" 
@@ -99,12 +99,12 @@
         </div>
 
         <div class="input-group">
-            <label for="new-website">Website (Optional)</label>
+            <label for="new-website">Website (optional)</label>
             <input 
                 type="text" 
                 id="new-website" 
                 bind:value={website} 
-                placeholder="z.B. github.com (wird sonst zu 'Keine Angabe')"
+                placeholder="e.g. github.com"
             />
         </div>
 
@@ -116,7 +116,7 @@
         {/if}
 
         <button type="submit" class="btn-submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Wird gespeichert...' : 'Passwort speichern'}
+            {isSubmitting ? 'Saving...' : 'Save Password'}
         </button>
     </form>
 </div>
