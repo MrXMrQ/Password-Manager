@@ -19,15 +19,15 @@
         let hasValidationError = false;
 
         if (!email.trim()) {
-            emailError = 'Gib eine E-Mail-Adresse ein';
+            emailError = 'Please enter an email address';
             hasValidationError = true;
         } else if (!email.includes('@')) {
-            emailError = 'Die E-Mail-Adresse ist ungültig';
+            emailError = 'Invalid email address';
             hasValidationError = true;
         }
 
         if (!password.trim()) {
-            passwordError = 'Gib ein Passwort ein';
+            passwordError = 'Please enter a password';
             hasValidationError = true;
         }
 
@@ -44,16 +44,15 @@
                 const errorData = await response.json();
                 
                 if (response.status === 401) {
-                    emailError = 'Falsches Passwort oder falsche Mail-Adresse';
-                    passwordError = 'Falsches Passwort oder falsche Mail-Adresse';
+                    emailError = 'Invalid email or password';
+                    passwordError = 'Invalid email or password';
                 } else {
-                    emailError = errorData.error || 'Ein Fehler ist aufgetreten';
+                    emailError = errorData.error || 'An error occurred';
                 }
                 return;
             }
 
             const data = await response.json();
-            console.log('Success:', data);
 
             if (data.token) {
                 localStorage.setItem('userToken', data.token);
@@ -61,11 +60,11 @@
                 userStore.set({ email });
                 goto('/dashboard')
             } else {
-                emailError = 'Token wurde vom Server nicht übergeben.';
+                emailError = 'No token received from server.';
             }
             
         } catch (error) {
-            emailError = 'Verbindung zum Server fehlgeschlagen';
+            emailError = 'Connection to server failed';
         }
     }
 </script>
@@ -109,7 +108,7 @@
             />
 
             <div class="actions">
-                <a href="/register" class="create-account">Konto erstellen</a>
+                <a href="/register" class="create-account">Create account</a>
                 <button type="submit" class="btn-login">
                     Login
                 </button>
