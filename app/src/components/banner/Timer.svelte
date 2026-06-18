@@ -72,10 +72,10 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="timer-icon">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
         </svg>
-        <span>Sitzung läuft ab in: <strong>{formattedTime()}</strong></span>
+        <span>Session expires in: <strong>{formattedTime()}</strong></span>
     </div>
 
-    <button onclick={logout} class="btn-logout">Abmelden</button>
+    <button onclick={logout} class="btn-logout">Log out</button>
 </div>
 
 <style> 

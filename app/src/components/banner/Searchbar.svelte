@@ -12,14 +12,14 @@
 
     <input
         type="text"
-        placeholder="Nach Website suchen..."
+        placeholder="Search by website..."
         bind:value={$searchQuery}
         oninput={handleInput}
         class="search-bar"
     />
 
     {#if $searchQuery}
-        <button type="button" class="btn-clear" onclick={() => searchQuery.set('')} aria-label="Suche leeren">✕</button>
+        <button type="button" class="btn-clear" onclick={() => searchQuery.set('')} aria-label="Clear search">✕</button>
     {/if}
 </div>
 
