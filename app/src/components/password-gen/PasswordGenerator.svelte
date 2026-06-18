@@ -253,7 +253,8 @@
 
     .strength-section {
         position: relative;
-        margin-bottom: 28px;
+        margin-top: 28px;
+        margin-bottom: 8px;
     }
 
     .strength-track {
