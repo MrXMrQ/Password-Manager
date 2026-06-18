@@ -14,21 +14,22 @@
 
 <div class="list-item">
     <div class="info-group">
-        <span class="website-label">{website || 'Keine Website'}</span>
+        <span class="website-label">{website || 'No website'}</span>
         <div class="credentials">
             <span class="username-text">User: {username}</span>
             <span class="password-text">
                 PW: {showPassword ? password_val : '••••••••'}
-                <button type="button" class="btn-toggle-view" onclick={() => showPassword = !showPassword}>
-                    {showPassword ? '👁️' : '🙈'}
+                <button type="button" class="btn-toggle-view" onclick={() => showPassword = !showPassword}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? 'Hide' : 'Show'}
                 </button>
             </span>
         </div>
     </div>
 
     <div class="item-actions">
-        <button onclick={() => onEdit(id)} class="btn-edit">Bearbeiten</button>
-        <button onclick={() => onDelete(id)} class="btn-delete">Löschen</button>
+        <button onclick={() => onEdit(id)} class="btn-edit">Edit</button>
+        <button onclick={() => onDelete(id)} class="btn-delete">Delete</button>
     </div>
 </div>
 
