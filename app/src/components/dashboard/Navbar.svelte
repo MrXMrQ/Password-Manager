@@ -1,5 +1,5 @@
 <script lang="ts">
-    import PasswortListe from '../password-list/PasswordList.svelte';
+    import PasswordList from '../password-list/PasswordList.svelte';
     import PasswordGenerator from '../password-gen/PasswordGenerator.svelte';
     import PasswordAdder from '../password-add/PasswordAdder.svelte';
     import { activeTab } from '$lib/activeTabStore';
@@ -8,14 +8,14 @@
 <div class="dashboard-layout">
     
     <nav class="sidebar">
-        <div class="logo">🔒 Password Manager</div>
+        <div class="logo">Password Manager</div>
         
         <button 
             class="nav-btn" 
             class:active={$activeTab === 0} 
             onclick={() => activeTab.set(0)}
         >
-            Meine Passwörter
+            My Passwords
         </button>
         
         <button 
@@ -31,13 +31,13 @@
             class:active={$activeTab === 2} 
             onclick={() => activeTab.set(2)}
         >
-            + Password
+            Add Password
         </button>
     </nav>
 
     <main class="content-area">
         {#if $activeTab === 0}
-            <PasswortListe />
+            <PasswordList />
         {:else if $activeTab === 1}
             <PasswordGenerator />
         {:else if $activeTab === 2}
