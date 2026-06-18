@@ -3,6 +3,7 @@
     import { goto } from '$app/navigation';
     import { PUBLIC_API_URL } from '$env/static/public';
     import ListItem from './ListItem.svelte';
+    import { searchQuery } from '$lib/searchStore';
 
     interface PasswordData {
         id: number;
@@ -14,6 +15,12 @@
 
     let passwords = $state<PasswordData[]>([]);
     let isLoading = $state(false);
+
+    const filteredPasswords = $derived(
+        $searchQuery.trim()
+            ? passwords.filter(p => p.website.toLowerCase().includes($searchQuery.toLowerCase().trim()))
+            : passwords
+    );
 
     let isEditModalOpen = $state(false);
     let selectedPassword = $state<PasswordData | null>(null);
@@ -94,7 +101,7 @@
 
         try {
             const response = await fetch(`${PUBLIC_API_URL}/edit-password`, {
-                method: 'POST',
+                method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json', 
                     'Authorization': `Bearer ${token}` 
@@ -117,7 +124,7 @@
 
         try {
             const response = await fetch(`${PUBLIC_API_URL}/remove-password`, {
-                method: 'POST',
+                method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json', 
                     'Authorization': `Bearer ${token}` 
@@ -140,17 +147,19 @@
 
 <div class="password-list-container">
     <div class="header">
-        <h2>Deine Passwörter ({passwords.length})</h2>
+        <h2>Deine Passwörter ({filteredPasswords.length})</h2>
         <button onclick={getPasswords} class="btn-refresh" disabled={isLoading}>
             {isLoading ? 'Lädt...' : 'Aktualisieren'}
         </button>
     </div>
 
     <div class="list-wrapper">
-        {#if passwords.length === 0 && !isLoading}
-            <p class="empty-state">Noch keine Passwörter gespeichert.</p>
+        {#if filteredPasswords.length === 0 && !isLoading}
+            <p class="empty-state">
+                {$searchQuery ? 'Keine passenden Einträge gefunden.' : 'Noch keine Passwörter gespeichert.'}
+            </p>
         {:else}
-            {#each passwords as p}
+            {#each filteredPasswords as p (p.id)}
                 <ListItem 
                     id={p.id}
                     username={p.username}

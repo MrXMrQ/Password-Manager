@@ -2,8 +2,7 @@
     import PasswortListe from '../password-list/PasswordList.svelte';
     import PasswordGenerator from '../password-gen/PasswordGenerator.svelte';
     import PasswordAdder from '../password-add/PasswordAdder.svelte';
-
-    let activeTab = $state(0); 
+    import { activeTab } from '$lib/activeTabStore';
 </script>
 
 <div class="dashboard-layout">
@@ -13,35 +12,35 @@
         
         <button 
             class="nav-btn" 
-            class:active={activeTab === 0} 
-            onclick={() => activeTab = 0}
+            class:active={$activeTab === 0} 
+            onclick={() => activeTab.set(0)}
         >
             Meine Passwörter
         </button>
         
         <button 
             class="nav-btn" 
-            class:active={activeTab === 1} 
-            onclick={() => activeTab = 1}
+            class:active={$activeTab === 1} 
+            onclick={() => activeTab.set(1)}
         >
             Password Generator
         </button>
 
         <button 
             class="nav-btn" 
-            class:active={activeTab === 2} 
-            onclick={() => activeTab = 2}
+            class:active={$activeTab === 2} 
+            onclick={() => activeTab.set(2)}
         >
             + Password
         </button>
     </nav>
 
     <main class="content-area">
-        {#if activeTab === 0}
+        {#if $activeTab === 0}
             <PasswortListe />
-        {:else if activeTab === 1}
+        {:else if $activeTab === 1}
             <PasswordGenerator />
-        {:else if activeTab === 2}
+        {:else if $activeTab === 2}
             <PasswordAdder />
         {/if}
     </main>
