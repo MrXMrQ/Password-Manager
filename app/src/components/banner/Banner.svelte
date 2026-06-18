@@ -3,6 +3,7 @@
     import Searchbar from "./Searchbar.svelte";
     import { goto } from "$app/navigation";
     import { userStore } from "../../lib/userStore";
+    import { PUBLIC_API_URL } from '$env/static/public';
 
     // --- States (Svelte 5 Runes) ---
     let isAccountCardOpen = $state(false);
@@ -79,17 +80,50 @@
     }
 
     // --- Account löschen Logik ---
-    function confirmDeleteAccount() {
-        console.log("🔥 ACCOUNT GELÖSCHT: Die Anfrage wurde an das Backend gesendet.");
-        isDeleteModalOpen = false;
-        isAccountCardOpen = false;
+    async function confirmDeleteAccount() {
+        const token = localStorage.getItem('userToken');
         
-        // Clear user data
-        localStorage.removeItem('userToken');
-        localStorage.removeItem('userEmail');
-        userStore.set(null);
-        
-        goto("/login")
+        if (!token) {
+            console.error("❌ Kein Token vorhanden!");
+            goto("/login");
+            return;
+        }
+
+        try {
+            const response = await fetch(`${PUBLIC_API_URL}/delete-user`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                console.error("❌ Fehler beim Löschen des Accounts:", errorData);
+                alert(`Fehler: ${errorData.error || 'Account konnte nicht gelöscht werden'}`);
+                isDeleteModalOpen = false;
+                return;
+            }
+
+            const data = await response.json();
+            console.log("🔥 ACCOUNT ERFOLGREICH GELÖSCHT:", data);
+            
+            // Clear user data
+            localStorage.removeItem('userToken');
+            localStorage.removeItem('userEmail');
+            userStore.set(null);
+            
+            isDeleteModalOpen = false;
+            isAccountCardOpen = false;
+            
+            goto("/login");
+            
+        } catch (error) {
+            console.error("❌ Verbindung zum Server fehlgeschlagen:", error);
+            alert("Verbindung zum Server fehlgeschlagen. Bitte versuche es später erneut.");
+            isDeleteModalOpen = false;
+        }
     }
 </script>
 

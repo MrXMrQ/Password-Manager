@@ -118,21 +118,23 @@ def register():
 def delete_user():
     user_id = get_jwt_identity()
     
+    if not user_id:
+        return jsonify({"error": "Invalid token"}), 401
+    
     user = db.session.get(User, user_id)
     
     if not user:
-        return jsonify({"error": "No user found!"}), 404
+        return jsonify({"error": "User not found"}), 404
         
     try:
+        Password.query.filter_by(user_id=user_id).delete()
         db.session.delete(user)
         db.session.commit()
-        
-        return jsonify({"message": "Successfully deleted user!"}), 200
+        return jsonify({"message": "User and all associated data successfully deleted!"}), 200
         
     except Exception as e:
         db.session.rollback()
-        print(f"Delete User Error: {e}")
-        return jsonify({"error": "An internal error occurred"}), 500
+        return jsonify({"error": "Failed to delete user. Please try again."}), 500
 
 @app.route("/login", methods=['POST'])
 def login():
