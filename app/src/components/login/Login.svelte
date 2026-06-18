@@ -1,6 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { PUBLIC_API_URL } from '$env/static/public';
+    import { userStore } from '../../lib/userStore';
     import InputField from '../InputField.svelte';
 
     let email = $state('');
@@ -56,6 +57,8 @@
 
             if (data.token) {
                 localStorage.setItem('userToken', data.token);
+                localStorage.setItem('userEmail', email);
+                userStore.set({ email });
                 goto('/dashboard')
             } else {
                 emailError = 'Token wurde vom Server nicht übergeben.';

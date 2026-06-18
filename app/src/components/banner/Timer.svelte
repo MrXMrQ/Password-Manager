@@ -1,6 +1,7 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
     import { onDestroy, onMount } from "svelte";
+    import { userStore } from "../../lib/userStore";
 
     let timeRemaining = $state(0);
     let intervalId: any;
@@ -44,6 +45,8 @@
     function logout() {
         clearInterval(intervalId)
         localStorage.removeItem('userToken');
+        localStorage.removeItem('userEmail');
+        userStore.set(null);
         goto('/login')
     }
 

@@ -1,18 +1,49 @@
 <script lang="ts">
     import Timer from "./Timer.svelte";
     import Searchbar from "./Searchbar.svelte";
+    import { goto } from "$app/navigation";
+    import { userStore } from "../../lib/userStore";
 
     // --- States (Svelte 5 Runes) ---
     let isAccountCardOpen = $state(false);
     let isDeleteModalOpen = $state(false);
     let fileInput = $state<HTMLInputElement | null>(null);
 
+    // Get greeting based on current time
+    function getGreeting(): string {
+        const hour = new Date().getHours();
+        
+        if (hour >= 5 && hour < 12) {
+            return "Guten Morgen!";
+        } else if (hour >= 12 && hour < 18) {
+            return "Guten Mittag!";
+        } else {
+            return "Guten Abend!";
+        }
+    }
+
+    // Get initials from email (first two letters)
+    function getInitials(email: string): string {
+        return email.slice(0, 2).toUpperCase();
+    }
+
     // Dummy-User Daten (für das Google-Style Greeting)
-    const user = {
-        name: "Max Mustermann",
+    let user = $state({
+        greeting: getGreeting(),
         email: "max.mustermann@gmail.com",
         initials: "MM"
-    };
+    });
+
+    // Subscribe to user store and update when user logs in
+    $effect(() => {
+        if ($userStore?.email) {
+            user = {
+                greeting: getGreeting(),
+                email: $userStore.email,
+                initials: getInitials($userStore.email)
+            };
+        }
+    });
 
     // --- CSV Upload Logik ---
     function handleCsvUpload(event: Event) {
@@ -52,6 +83,13 @@
         console.log("🔥 ACCOUNT GELÖSCHT: Die Anfrage wurde an das Backend gesendet.");
         isDeleteModalOpen = false;
         isAccountCardOpen = false;
+        
+        // Clear user data
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('userEmail');
+        userStore.set(null);
+        
+        goto("/login")
     }
 </script>
 
@@ -104,7 +142,7 @@
                         role="presentation" 
                         onclick={(e) => e.stopPropagation()}
                     >
-                        <p class="greeting">Hallo, {user.name}!</p>
+                        <p class="greeting">{user.greeting}</p>
                         <p class="email">{user.email}</p>
                         
                         <div class="status-badge">
