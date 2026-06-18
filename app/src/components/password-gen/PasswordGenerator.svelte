@@ -4,278 +4,269 @@
     let includeLowercase = $state(true);
     let includeNumbers = $state(true);
     let includeSymbols = $state(true);
-    
-    let generatedPassword = $state('');
+    let generatedPassword = $state("");
     let copied = $state(false);
 
     const charSets = {
-        uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-        lowercase: 'abcdefghijklmnopqrstuvwxyz',
-        numbers: '0123456789',
-        symbols: '!@#$%^&*()_+-=[]{}|;:,.<>?'
+        uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        lowercase: "abcdefghijklmnopqrstuvwxyz",
+        numbers: "0123456789",
+        symbols: "!@#$%^&*()_+-=[]{}|;:,.<>?"
     };
 
     function generatePassword() {
-        let availableChars = '';
-        let guaranteedChars: string[] = [];
+        let available = "";
+        const guaranteed: string[] = [];
 
-        if (includeUppercase) {
-            availableChars += charSets.uppercase;
-            guaranteedChars.push(getRandomChar(charSets.uppercase));
-        }
-        if (includeLowercase) {
-            availableChars += charSets.lowercase;
-            guaranteedChars.push(getRandomChar(charSets.lowercase));
-        }
-        if (includeNumbers) {
-            availableChars += charSets.numbers;
-            guaranteedChars.push(getRandomChar(charSets.numbers));
-        }
-        if (includeSymbols) {
-            availableChars += charSets.symbols;
-            guaranteedChars.push(getRandomChar(charSets.symbols));
+        if (includeUppercase) { available += charSets.uppercase; guaranteed.push(getRandomChar(charSets.uppercase)); }
+        if (includeLowercase) { available += charSets.lowercase; guaranteed.push(getRandomChar(charSets.lowercase)); }
+        if (includeNumbers)   { available += charSets.numbers;   guaranteed.push(getRandomChar(charSets.numbers)); }
+        if (includeSymbols)   { available += charSets.symbols;   guaranteed.push(getRandomChar(charSets.symbols)); }
+
+        if (!available) { generatedPassword = ""; return; }
+
+        const remaining = length - guaranteed.length;
+        const result = [...guaranteed];
+        if (remaining > 0) {
+            const bytes = new Uint32Array(remaining);
+            window.crypto.getRandomValues(bytes);
+            for (let i = 0; i < remaining; i++) result.push(available[bytes[i] % available.length]);
         }
 
-        if (availableChars.length === 0) {
-            generatedPassword = '';
-            return;
-        }
-
-        let result = [...guaranteedChars];
-        const remainingLength = length - guaranteedChars.length;
-
-        if (remainingLength > 0) {
-            const randomBytes = new Uint32Array(remainingLength);
-            window.crypto.getRandomValues(randomBytes);
-
-            for (let i = 0; i < remainingLength; i++) {
-                const randomIndex = randomBytes[i] % availableChars.length;
-                result.push(availableChars[randomIndex]);
-            }
-        }
-
-        generatedPassword = shuffleArray(result).join('').slice(0, length);
+        generatedPassword = shuffleArray(result).join("").slice(0, length);
         copied = false;
     }
 
     function getRandomChar(str: string): string {
-        const randomBytes = new Uint32Array(1);
-        window.crypto.getRandomValues(randomBytes);
-        return str[randomBytes[0] % str.length];
+        const b = new Uint32Array(1);
+        window.crypto.getRandomValues(b);
+        return str[b[0] % str.length];
     }
 
-    function shuffleArray(array: string[]): string[] {
-        const randomBytes = new Uint32Array(array.length);
-        window.crypto.getRandomValues(randomBytes);
-        
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = randomBytes[i] % (i + 1);
-            [array[i], array[j]] = [array[j], array[i]];
+    function shuffleArray(arr: string[]): string[] {
+        const b = new Uint32Array(arr.length);
+        window.crypto.getRandomValues(b);
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = b[i] % (i + 1);
+            [arr[i], arr[j]] = [arr[j], arr[i]];
         }
-        return array;
+        return arr;
     }
 
     async function copyToClipboard() {
         if (!generatedPassword) return;
-        
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            try {
-                await navigator.clipboard.writeText(generatedPassword);
-                triggerCopySuccess();
-                return;
-            } catch (err) {
-                console.warn('Clipboard API failed, using fallback:', err);
-            }
-        }
-
         try {
-            const textarea = document.createElement('textarea');
-            textarea.value = generatedPassword;
-            
-            textarea.style.position = 'fixed';
-            textarea.style.top = '0';
-            textarea.style.left = '0';
-            textarea.style.opacity = '0';
-            
-            document.body.appendChild(textarea);
-            textarea.focus();
-            textarea.select();
-            
-            const successful = document.execCommand('copy');
-            document.body.removeChild(textarea);
-            
-            if (successful) {
-                triggerCopySuccess();
-            } else {
-                throw new Error('Fallback copy failed');
-            }
+            await navigator.clipboard.writeText(generatedPassword);
+            copied = true;
+            setTimeout(() => (copied = false), 2000);
         } catch (err) {
-            console.error('All clipboard methods failed:', err);
+            console.warn("Clipboard API failed, using fallback:", err);
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = generatedPassword;
+                ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+                document.body.appendChild(ta);
+                ta.focus(); ta.select();
+                if (!document.execCommand("copy")) throw new Error("execCommand failed");
+                document.body.removeChild(ta);
+                copied = true;
+                setTimeout(() => (copied = false), 2000);
+            } catch (e) {
+                console.error("All clipboard methods failed:", e);
+            }
         }
     }
 
-    function triggerCopySuccess() {
-        copied = true;
-        setTimeout(() => (copied = false), 2000);
-    }
-
-    const passwordStrength = $derived(() => {
-        if (length < 1) return { label: 'Too short', color: '#ef4444', width: '5%' };
-        
-        let score = 0;
-        if (includeLowercase) score++;
-        if (includeUppercase) score++;
-        if (includeNumbers) score++;
-        if (includeSymbols) score++;
-
-        const totalScore = length * score;
-
-        if (totalScore < 24) return { label: 'Weak', color: '#ef4444', width: '25%' };
-        if (totalScore < 45) return { label: 'Medium', color: '#f59e0b', width: '50%' };
-        if (totalScore < 65) return { label: 'Strong', color: '#10b981', width: '75%' };
-        return { label: 'Very Strong', color: '#22c55e', width: '100%' };
+    const strength = $derived(() => {
+        if (length < 1) return { label: "Too short", color: "var(--color-error)", pct: 5 };
+        let s = 0;
+        if (includeLowercase) s++;
+        if (includeUppercase) s++;
+        if (includeNumbers) s++;
+        if (includeSymbols) s++;
+        const score = length * s;
+        if (score < 24) return { label: "Weak",        color: "var(--color-error)",   pct: 25 };
+        if (score < 45) return { label: "Medium",      color: "#f59e0b",              pct: 50 };
+        if (score < 65) return { label: "Strong",      color: "var(--color-success)", pct: 75 };
+        return              { label: "Very Strong",  color: "var(--color-success)", pct: 100 };
     });
 
-    $effect(() => {
-        generatePassword();
-    });
+    $effect(() => { generatePassword(); });
 </script>
 
-<div class="generator-card">
-    <h3>Password Generator</h3>
-
-    <div class="output-container">
-        <input 
-            type="text" 
-            readonly 
-            value={generatedPassword} 
-            placeholder="Click Generate"
-        />
-        <button onclick={copyToClipboard} class="btn-copy" disabled={!generatedPassword}>
-            {copied ? 'Copied!' : 'Copy'}
-        </button>
-    </div>
-
-    <div class="strength-meter">
-        <div class="strength-bar" style="width: {passwordStrength().width}; background-color: {passwordStrength().color}"></div>
-        <span class="strength-label" style="color: {passwordStrength().color}">{passwordStrength().label}</span>
-    </div>
-
-    <div class="settings">
-        <div class="setting-row">
-            <label for="length-input">Password length: <strong>{length}</strong></label>
-            <div class="range-wrapper">
-                <input 
-                    id="length-input" 
-                    type="range" 
-                    min="6" 
-                    max="50" 
-                    bind:value={length} 
-                    oninput={generatePassword}
-                />
+<div class="page">
+    <div class="card">
+        <div class="card-header">
+            <div class="header-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="card-title">Password Generator</h2>
+                <p class="card-subtitle">Create a secure random password</p>
             </div>
         </div>
 
-        <hr />
-
-        <div class="checkbox-grid">
-            <label class="checkbox-label">
-                <input type="checkbox" bind:checked={includeUppercase} onchange={generatePassword} />
-                Uppercase (A-Z)
-            </label>
-            
-            <label class="checkbox-label">
-                <input type="checkbox" bind:checked={includeLowercase} onchange={generatePassword} />
-                Lowercase (a-z)
-            </label>
-            
-            <label class="checkbox-label">
-                <input type="checkbox" bind:checked={includeNumbers} onchange={generatePassword} />
-                Numbers (0-9)
-            </label>
-            
-            <label class="checkbox-label">
-                <input type="checkbox" bind:checked={includeSymbols} onchange={generatePassword} />
-                Symbols (!@#$)
-            </label>
+        <div class="output-row">
+            <input type="text" readonly value={generatedPassword} placeholder="Click Generate" class="pw-output" />
+            <button onclick={copyToClipboard} class="btn-copy" disabled={!generatedPassword}>
+                {#if copied}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5"/>
+                    </svg>
+                    Copied!
+                {:else}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                    </svg>
+                    Copy
+                {/if}
+            </button>
         </div>
-    </div>
 
-    <button onclick={generatePassword} class="btn-generate" disabled={!includeUppercase && !includeLowercase && !includeNumbers && !includeSymbols}>
-        Generate Password
-    </button>
+        <div class="strength-section">
+            <div class="strength-track">
+                <div class="strength-fill" style="width: {strength().pct}%; background-color: {strength().color}"></div>
+            </div>
+            <span class="strength-label" style="color: {strength().color}">{strength().label}</span>
+        </div>
+
+        <div class="settings">
+            <div class="setting-row">
+                <label for="length-range" class="setting-label">Password length <strong>{length}</strong></label>
+                <input id="length-range" type="range" min="6" max="64" bind:value={length} oninput={generatePassword} class="range" />
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="checkboxes">
+                <label class="checkbox-item">
+                    <input type="checkbox" bind:checked={includeUppercase} onchange={generatePassword} />
+                    <span>Uppercase (A-Z)</span>
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" bind:checked={includeLowercase} onchange={generatePassword} />
+                    <span>Lowercase (a-z)</span>
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" bind:checked={includeNumbers} onchange={generatePassword} />
+                    <span>Numbers (0-9)</span>
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" bind:checked={includeSymbols} onchange={generatePassword} />
+                    <span>Symbols (!@#$)</span>
+                </label>
+            </div>
+        </div>
+
+        <button
+            onclick={generatePassword}
+            class="btn-generate"
+            disabled={!includeUppercase && !includeLowercase && !includeNumbers && !includeSymbols}
+        >
+            Generate Password
+        </button>
+    </div>
 </div>
 
 <style>
-    .generator-card {
-        background-color: #1e293b;
-        border: 1px solid #334155;
-        padding: 28px;
-        border-radius: 16px;
-        max-width: 480px;
-        margin: 20px auto;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
-        font-family: system-ui, -apple-system, sans-serif;
-        color: #f8fafc;
+    .page { max-width: 520px; margin: 0 auto; }
+
+    .card {
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-xl);
+        padding: 32px;
+        box-shadow: var(--shadow-sm);
     }
 
-    h3 {
-        margin: 0 0 20px 0;
-        font-size: 20px;
-        color: #f1f5f9;
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 28px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--color-border);
     }
 
-    .output-container {
+    .header-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-md);
+        background-color: var(--color-primary-muted);
+        color: var(--color-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .card-title { font-size: 17px; font-weight: 500; color: var(--color-text); margin: 0; }
+    .card-subtitle { font-size: 13px; color: var(--color-text-secondary); margin: 2px 0 0; }
+
+    .output-row {
         display: flex;
         gap: 8px;
-        background-color: #0f172a;
-        padding: 6px;
-        border-radius: 10px;
-        border: 1px solid #475569;
-        margin-bottom: 8px;
+        background-color: var(--color-surface-variant);
+        border: 1.5px solid var(--color-border);
+        border-radius: var(--radius-md);
+        padding: 4px 4px 4px 14px;
+        margin-bottom: 12px;
+        align-items: center;
     }
 
-    .output-container input {
+    .pw-output {
         flex: 1;
         background: transparent;
         border: none;
-        color: #38bdf8;
-        font-family: 'Courier New', Courier, monospace;
-        font-size: 18px;
-        font-weight: bold;
-        padding: 10px;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--color-primary);
         outline: none;
-        width: 100%;
+        min-width: 0;
+        padding: 8px 0;
     }
+
+    .pw-output::placeholder { color: var(--color-text-disabled); font-weight: 400; font-size: 14px; }
 
     .btn-copy {
-        background-color: #334155;
-        color: #cbd5e1;
-        border: none;
-        padding: 0 16px;
-        border-radius: 6px;
-        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-border);
+        color: var(--color-text-secondary);
+        padding: 8px 14px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
         font-weight: 500;
-        font-size: 14px;
-        transition: background-color 0.2s;
+        cursor: pointer;
         white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s, color 0.15s;
     }
+    .btn-copy:hover:not(:disabled) { background-color: var(--color-surface-variant); color: var(--color-text); }
+    .btn-copy:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    .btn-copy:hover:not(:disabled) { background-color: #475569; }
-    .btn-copy:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .strength-meter {
-        height: 6px;
-        background-color: #334155;
-        border-radius: 3px;
+    .strength-section {
         position: relative;
-        margin-bottom: 24px;
+        margin-bottom: 28px;
     }
 
-    .strength-bar {
+    .strength-track {
+        height: 4px;
+        background-color: var(--color-border);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .strength-fill {
         height: 100%;
-        border-radius: 3px;
-        transition: width 0.3s ease, background-color 0.3s ease;
+        border-radius: 2px;
+        transition: width 0.35s ease, background-color 0.35s ease;
     }
 
     .strength-label {
@@ -286,73 +277,71 @@
         font-weight: 600;
     }
 
+    .settings { margin-bottom: 24px; }
+
     .setting-row {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 10px;
         margin-bottom: 16px;
     }
 
-    .setting-row label {
-        font-size: 14px;
-        color: #cbd5e1;
+    .setting-label {
+        font-size: 13px;
+        color: var(--color-text-secondary);
     }
 
-    .range-wrapper {
-        display: flex;
-        align-items: center;
-    }
+    .setting-label strong { color: var(--color-text); }
 
-    .range-wrapper input[type="range"] {
+    .range {
         width: 100%;
-        accent-color: #38bdf8;
+        accent-color: var(--color-primary);
         cursor: pointer;
     }
 
-    hr {
-        border: 0;
+    .divider {
         height: 1px;
-        background: #334155;
+        background-color: var(--color-border);
         margin: 16px 0;
     }
 
-    .checkbox-grid {
+    .checkboxes {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        margin-bottom: 24px;
+        gap: 10px;
     }
 
-    .checkbox-label {
+    .checkbox-item {
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 14px;
-        color: #cbd5e1;
+        font-size: 13px;
+        color: var(--color-text-secondary);
         cursor: pointer;
         user-select: none;
     }
 
-    .checkbox-label input[type="checkbox"] {
-        accent-color: #38bdf8;
-        width: 16px;
-        height: 16px;
+    .checkbox-item input[type="checkbox"] {
+        accent-color: var(--color-primary);
+        width: 15px;
+        height: 15px;
         cursor: pointer;
     }
 
     .btn-generate {
         width: 100%;
-        background-color: #38bdf8;
-        color: #0f172a;
+        background-color: var(--color-primary);
+        color: var(--color-on-primary);
         border: none;
-        padding: 14px;
-        border-radius: 8px;
-        font-weight: 600;
-        font-size: 15px;
+        border-radius: var(--radius-full);
+        padding: 12px;
+        font-size: 14px;
+        font-weight: 500;
         cursor: pointer;
-        transition: background-color 0.2s;
+        letter-spacing: 0.2px;
+        transition: background-color 0.15s, transform 0.1s;
     }
 
-    .btn-generate:hover:not(:disabled) { background-color: #7dd3fc; }
-    .btn-generate:disabled { background-color: #334155; color: #64748b; cursor: not-allowed; }
+    .btn-generate:hover:not(:disabled) { background-color: var(--color-primary-hover); }
+    .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

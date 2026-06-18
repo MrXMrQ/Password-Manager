@@ -1,12 +1,5 @@
 <script lang="ts">
-    interface PasswordData {
-        id: number;
-        username: string;
-        password: string;
-        website: string;
-        uuid: string;
-    }
-
+    interface PasswordData { id: number; username: string; password: string; website: string; uuid: string; }
     interface Props {
         isOpen: boolean;
         password: PasswordData | null;
@@ -16,19 +9,11 @@
 
     let { isOpen, password, onClose, onSubmit }: Props = $props();
 
-    let editForm = $state({
-        username: '',
-        password: '',
-        website: ''
-    });
+    let editForm = $state({ username: "", password: "", website: "" });
 
     $effect(() => {
         if (password) {
-            editForm = {
-                username: password.username,
-                password: password.password,
-                website: password.website
-            };
+            editForm = { username: password.username, password: password.password, website: password.website };
         }
     });
 
@@ -39,57 +24,46 @@
         const payload: Record<string, string | number> = { id: password.id };
         let hasChanges = false;
 
-        (Object.keys(editForm) as Array<keyof typeof editForm>).forEach((key) => {
-            if (editForm[key] !== password![key]) {
-                payload[key] = editForm[key];
-                hasChanges = true;
-            }
+        (Object.keys(editForm) as Array<keyof typeof editForm>).forEach(key => {
+            if (editForm[key] !== password![key]) { payload[key] = editForm[key]; hasChanges = true; }
         });
 
-        if (!hasChanges) {
-            onClose();
-            return;
-        }
-
+        if (!hasChanges) { onClose(); return; }
         await onSubmit(payload);
     }
 </script>
 
 {#if isOpen}
-    <div
-        class="modal-backdrop"
-        role="button"
-        tabindex="-1"
-        onclick={onClose}
-        onkeydown={(e) => { if (e.key === 'Escape') onClose(); }}
-    >
-        <div
-            class="modal-content"
-            role="presentation"
-            onclick={(e) => e.stopPropagation()}
-        >
-            <h3>Edit Password</h3>
+    <div class="backdrop" role="button" tabindex="-1"
+        onclick={onClose} onkeydown={(e) => { if (e.key === "Escape") onClose(); }}>
+        <div class="modal" role="presentation" onclick={(e) => e.stopPropagation()}>
+            <div class="modal-header">
+                <h3 class="modal-title">Edit Password</h3>
+                <button type="button" class="btn-close" onclick={onClose} aria-label="Close">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
             <p class="modal-subtitle">Only modified fields will be updated.</p>
 
             <form onsubmit={handleSubmit}>
-                <div class="input-group">
-                    <label for="edit-website">Website / Service</label>
-                    <input id="edit-website" type="text" bind:value={editForm.website} placeholder="e.g. google.com" required />
+                <div class="field">
+                    <label for="edit-website" class="label">Website / Service</label>
+                    <input id="edit-website" type="text" class="input" bind:value={editForm.website} placeholder="e.g. google.com" required />
                 </div>
-
-                <div class="input-group">
-                    <label for="edit-username">Username / Email</label>
-                    <input id="edit-username" type="text" bind:value={editForm.username} placeholder="Username" required />
+                <div class="field">
+                    <label for="edit-username" class="label">Username / Email</label>
+                    <input id="edit-username" type="text" class="input" bind:value={editForm.username} placeholder="Username" required />
                 </div>
-
-                <div class="input-group">
-                    <label for="edit-password">Password</label>
-                    <input id="edit-password" type="text" bind:value={editForm.password} placeholder="Secure password" required />
+                <div class="field">
+                    <label for="edit-password" class="label">Password</label>
+                    <input id="edit-password" type="text" class="input" bind:value={editForm.password} placeholder="Secure password" required />
                 </div>
 
                 <div class="modal-actions">
                     <button type="button" class="btn-secondary" onclick={onClose}>Cancel</button>
-                    <button type="submit" class="btn-primary">Save</button>
+                    <button type="submit" class="btn-primary">Save changes</button>
                 </div>
             </form>
         </div>
@@ -97,97 +71,109 @@
 {/if}
 
 <style>
-    .modal-backdrop {
+    .backdrop {
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(15, 23, 42, 0.75);
-        backdrop-filter: blur(4px);
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(6px);
         display: flex;
-        justify-content: center;
         align-items: center;
+        justify-content: center;
         z-index: 1000;
-        cursor: default;
     }
 
-    .modal-content {
-        background-color: #1e293b;
-        border: 1px solid #334155;
+    .modal {
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-xl);
         padding: 32px;
-        border-radius: 16px;
         width: 100%;
-        max-width: 450px;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+        max-width: 460px;
+        box-shadow: var(--shadow-xl);
     }
 
-    .modal-content h3 {
-        margin: 0 0 6px 0;
-        color: #f8fafc;
-        font-size: 20px;
-    }
-
-    .modal-subtitle {
-        margin: 0 0 24px 0;
-        color: #94a3b8;
-        font-size: 14px;
-    }
-
-    .input-group {
+    .modal-header {
         display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-bottom: 20px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
     }
 
-    .input-group label {
-        color: #cbd5e1;
+    .modal-title { font-size: 18px; font-weight: 500; color: var(--color-text); margin: 0; }
+    .modal-subtitle { font-size: 13px; color: var(--color-text-secondary); margin: 0 0 24px; }
+
+    .btn-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        background: transparent;
+        border: none;
+        border-radius: var(--radius-full);
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        transition: background-color 0.15s, color 0.15s;
+    }
+
+    .btn-close:hover { background-color: var(--color-surface-variant); color: var(--color-text); }
+
+    form { display: flex; flex-direction: column; gap: 18px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    .label { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); }
+
+    .input {
+        width: 100%;
+        padding: 11px 14px;
+        background-color: var(--color-surface-variant);
+        border: 1.5px solid var(--color-border);
+        border-radius: var(--radius-md);
         font-size: 14px;
-        font-weight: 500;
-    }
-
-    .input-group input {
-        background-color: #0f172a;
-        border: 1px solid #475569;
-        color: #f8fafc;
-        padding: 12px 16px;
-        border-radius: 8px;
-        font-size: 15px;
-        transition: border-color 0.2s;
-    }
-
-    .input-group input:focus {
+        color: var(--color-text);
         outline: none;
-        border-color: #38bdf8;
+        transition: border-color 0.15s, box-shadow 0.15s;
     }
+
+    .input:focus {
+        border-color: var(--color-primary);
+        background-color: var(--color-surface);
+        box-shadow: 0 0 0 3px var(--color-primary-muted);
+    }
+
+    .input::placeholder { color: var(--color-text-disabled); }
 
     .modal-actions {
         display: flex;
         justify-content: flex-end;
-        gap: 12px;
-        margin-top: 28px;
-    }
-
-    .btn-primary, .btn-secondary {
-        border: none;
-        padding: 12px 20px;
-        border-radius: 8px;
-        font-weight: 500;
-        font-size: 14px;
-        cursor: pointer;
-        transition: background-color 0.2s;
+        gap: 10px;
+        margin-top: 8px;
     }
 
     .btn-primary {
-        background-color: #38bdf8;
-        color: #0f172a;
+        background-color: var(--color-primary);
+        color: var(--color-on-primary);
+        border: none;
+        padding: 10px 22px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s;
     }
-    .btn-primary:hover { background-color: #7dd3fc; }
+    .btn-primary:hover { background-color: var(--color-primary-hover); }
 
     .btn-secondary {
-        background-color: #334155;
-        color: #cbd5e1;
+        background-color: var(--color-surface-variant);
+        color: var(--color-text-secondary);
+        border: 1px solid var(--color-border);
+        padding: 10px 22px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s;
     }
-    .btn-secondary:hover { background-color: #475569; }
+    .btn-secondary:hover { background-color: var(--color-border); }
 </style>

@@ -1,222 +1,212 @@
 <script lang="ts">
-    import { goto } from '$app/navigation';
-    import { PUBLIC_API_URL } from '$env/static/public';
-    import InputField from '../InputField.svelte';
+    import { goto } from "$app/navigation";
+    import { PUBLIC_API_URL } from "$env/static/public";
+    import InputField from "../InputField.svelte";
 
-    let email = $state('');
-    let password = $state('');
-
-    let emailError = $state('');
-    let passwordError = $state('');
+    let email = $state("");
+    let password = $state("");
+    let emailError = $state("");
+    let passwordError = $state("");
+    let isSubmitting = $state(false);
 
     async function register(event: SubmitEvent) {
         event.preventDefault();
-        
-        emailError = '';
-        passwordError = '';
+        emailError = "";
+        passwordError = "";
+        isSubmitting = true;
 
-        let hasValidationError = false;
-
-        if (!email.trim()) {
-            emailError = 'Please enter an email address';
-            hasValidationError = true;
-        } else if (!email.includes('@')) {
-            emailError = 'Invalid email address';
-            hasValidationError = true;
-        }
-
-        if (!password.trim()) {
-            passwordError = 'Please enter a password';
-            hasValidationError = true;
-        }
-
-        if (hasValidationError) return;
+        let hasError = false;
+        if (!email.trim()) { emailError = "Please enter an email address"; hasError = true; }
+        else if (!email.includes("@")) { emailError = "Invalid email address"; hasError = true; }
+        if (!password.trim()) { passwordError = "Please enter a password"; hasError = true; }
+        if (hasError) { isSubmitting = false; return; }
 
         try {
             const response = await fetch(`${PUBLIC_API_URL}/register`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password })
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
-                
-                if (response.status === 401) {
-                    emailError = 'Invalid email or password';
-                    passwordError = 'Invalid email or password';
-                } else {
-                    emailError = errorData.error || 'An error occurred';
-                }
+                const err = await response.json();
+                emailError = err.error || "An error occurred";
                 return;
             }
 
-            const data = await response.json();
-            goto('/login')
-            
-        } catch (error) {
-            emailError = 'Connection to server failed';
+            goto("/login");
+        } catch {
+            emailError = "Connection to server failed";
+        } finally {
+            isSubmitting = false;
         }
     }
 </script>
 
-<div class="login-container">
-    <div class="bg-glow"></div>
+<div class="page">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
 
-    <div class="login-card">
-        <div class="logo-container">
-            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z" fill="url(#logo-gradient)"/>
-                <defs>
-                    <linearGradient id="logo-gradient" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#ea4335" />
-                        <stop offset="30%" stop-color="#fbbc05" />
-                        <stop offset="65%" stop-color="#34a853" />
-                        <stop offset="100%" stop-color="#4285f4" />
-                    </linearGradient>
-                </defs>
-            </svg>
+    <div class="card">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" fill="currentColor"/>
+                    <path d="M10 14l-2.5-2.5 1.41-1.41L10 11.17l4.59-4.58L16 8l-6 6z" fill="white"/>
+                </svg>
+            </div>
+            <span class="brand-name">PassVault</span>
         </div>
 
-        <h2>Register</h2>
+        <h2 class="heading">Create account</h2>
+        <p class="subheading">Join PassVault today</p>
 
         <form onsubmit={register} novalidate>
-            
-            <InputField 
-                label="Email" 
-                id="email" 
-                type="email" 
-                bind:value={email} 
-                error={emailError} 
-            />
-
-            <InputField 
-                label="Password" 
-                id="password" 
-                type="password" 
-                bind:value={password} 
-                error={passwordError} 
-            />
-
-            <div class="actions">
-                <a href="/login" class="create-account">Already have an account?</a>
-                <button type="submit" class="btn-login">
-                    Register
-                </button>
-            </div>
+            <InputField label="Email" id="register-email" type="email" bind:value={email} error={emailError} />
+            <InputField label="Password" id="register-password" type="password" bind:value={password} error={passwordError} />
+            <button type="submit" class="btn-primary" disabled={isSubmitting}>
+                {isSubmitting ? "Creating account..." : "Create account"}
+            </button>
         </form>
+
+        <p class="footer-link">
+            Already have an account?
+            <a href="/login">Sign in</a>
+        </p>
     </div>
 </div>
 
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap');
 
-    :global(body) {
-        margin: 0;
-        font-family: 'Roboto', sans-serif;
-        background-color: #000000;
+    .page {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background-color: var(--color-bg);
         overflow: hidden;
     }
 
-    .login-container {
-        position: relative;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        width: 100vw;
-        z-index: 1;
-    }
-
-    .bg-glow {
+    .glow {
         position: absolute;
-        width: 600px;
-        height: 600px;
-        background: 
-            radial-gradient(circle at 50% 20%, rgba(234, 67, 53, 0.25) 0%, transparent 50%),
-            radial-gradient(circle at 80% 50%, rgba(251, 188, 5, 0.2) 0%, transparent 50%),
-            radial-gradient(circle at 50% 80%, rgba(52, 168, 83, 0.25) 0%, transparent 50%),
-            radial-gradient(circle at 20% 50%, rgba(66, 133, 244, 0.25) 0%, transparent 50%);
-        filter: blur(60px);
+        border-radius: 50%;
+        filter: blur(90px);
         pointer-events: none;
-        z-index: -1;
+        transition: none;
     }
 
-    .login-card {
-        background: #111214;
-        padding: 40px;
-        border-radius: 24px;
+    .glow-1 {
+        width: 560px;
+        height: 560px;
+        background: radial-gradient(circle, var(--color-primary) 0%, transparent 70%);
+        top: -150px;
+        right: -80px;
+        opacity: 0.12;
+    }
+
+    .glow-2 {
+        width: 440px;
+        height: 440px;
+        background: radial-gradient(circle, #818cf8 0%, transparent 70%);
+        bottom: -100px;
+        left: -80px;
+        opacity: 0.10;
+    }
+
+    .card {
+        position: relative;
+        z-index: 1;
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-2xl);
+        box-shadow: var(--shadow-xl);
+        padding: 48px 40px;
         width: 100%;
         max-width: 420px;
-        box-sizing: border-box;
         text-align: center;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
     }
 
-    .logo-container {
+    .brand {
         display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 28px;
+    }
+
+    .brand-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: var(--radius-lg);
+        background-color: var(--color-primary);
+        display: flex;
+        align-items: center;
         justify-content: center;
-        margin-bottom: 16px;
+        color: white;
     }
 
-    .logo-icon {
-        width: 56px;
-        height: 56px;
+    .brand-icon svg { width: 32px; height: 32px; }
+
+    .brand-name {
+        font-size: 19px;
+        font-weight: 600;
+        color: var(--color-text);
+        letter-spacing: -0.3px;
     }
 
-    h2 {
-        font-size: 32px;
+    .heading {
+        font-size: 26px;
         font-weight: 400;
-        color: #e2e8f0;
-        margin: 0 0 32px 0;
+        color: var(--color-text);
+        margin-bottom: 6px;
         letter-spacing: -0.5px;
+    }
+
+    .subheading {
+        font-size: 14px;
+        color: var(--color-text-secondary);
+        margin-bottom: 32px;
     }
 
     form {
         display: flex;
         flex-direction: column;
-        gap: 24px;
+        gap: 18px;
+        text-align: left;
     }
 
-    .actions {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        align-items: center;
-        margin-top: 12px;
-    }
-
-    .create-account {
-        color: #a8c7fa;
-        text-decoration: none;
-        font-size: 14px;
-        font-weight: 500;
-        transition: text-decoration 0.2s;
-    }
-
-    .create-account:hover {
-        text-decoration: underline;
-    }
-
-    .btn-login {
+    .btn-primary {
         width: 100%;
-        background-color: #a8c7fa;
-        color: #041e49;
+        background-color: var(--color-primary);
+        color: var(--color-on-primary);
         border: none;
-        padding: 14px;
-        border-radius: 100px;
-        font-size: 16px;
+        border-radius: var(--radius-full);
+        padding: 13px;
+        font-size: 15px;
         font-weight: 500;
         cursor: pointer;
-        transition: background-color 0.2s, transform 0.1s;
+        margin-top: 6px;
+        letter-spacing: 0.2px;
+        transition: background-color 0.15s, transform 0.1s;
     }
 
-    .btn-login:hover {
-        background-color: #c2dbff;
+    .btn-primary:hover:not(:disabled) { background-color: var(--color-primary-hover); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .footer-link {
+        margin-top: 24px;
+        font-size: 14px;
+        color: var(--color-text-secondary);
     }
 
-    .btn-login:active {
-        transform: scale(0.98);
+    .footer-link a {
+        color: var(--color-primary);
+        font-weight: 500;
+        margin-left: 4px;
     }
+
+    .footer-link a:hover { text-decoration: underline; }
+
 </style>

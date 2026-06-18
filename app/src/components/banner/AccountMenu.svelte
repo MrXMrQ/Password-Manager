@@ -1,15 +1,15 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
     import { userStore } from "../../lib/userStore";
-    import { PUBLIC_API_URL } from '$env/static/public';
+    import { PUBLIC_API_URL } from "$env/static/public";
 
-    let isAccountCardOpen = $state(false);
+    let isOpen = $state(false);
     let isDeleteModalOpen = $state(false);
 
     function getGreeting(): string {
-        const hour = new Date().getHours();
-        if (hour >= 5 && hour < 12) return "Good morning!";
-        if (hour >= 12 && hour < 18) return "Good afternoon!";
+        const h = new Date().getHours();
+        if (h >= 5 && h < 12) return "Good morning!";
+        if (h >= 12 && h < 18) return "Good afternoon!";
         return "Good evening!";
     }
 
@@ -17,51 +17,37 @@
         return email.slice(0, 2).toUpperCase();
     }
 
-    let user = $state({
-        greeting: getGreeting(),
-        email: "",
-        initials: ""
-    });
+    let user = $state({ greeting: getGreeting(), email: "", initials: "?" });
 
     $effect(() => {
         if ($userStore?.email) {
-            user = {
-                greeting: getGreeting(),
-                email: $userStore.email,
-                initials: getInitials($userStore.email)
-            };
+            user = { greeting: getGreeting(), email: $userStore.email, initials: getInitials($userStore.email) };
         }
     });
 
     async function confirmDeleteAccount() {
-        const token = localStorage.getItem('userToken');
-        if (!token) {
-            goto("/login");
-            return;
-        }
+        const token = localStorage.getItem("userToken");
+        if (!token) { goto("/login"); return; }
 
         try {
             const response = await fetch(`${PUBLIC_API_URL}/delete-user`, {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                }
+                method: "DELETE",
+                headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
-                console.error("Failed to delete account:", errorData);
-                alert(`Error: ${errorData.error || 'Account could not be deleted'}`);
+                const err = await response.json();
+                console.error("Failed to delete account:", err);
+                alert(`Error: ${err.error || "Account could not be deleted"}`);
                 isDeleteModalOpen = false;
                 return;
             }
 
-            localStorage.removeItem('userToken');
-            localStorage.removeItem('userEmail');
+            localStorage.removeItem("userToken");
+            localStorage.removeItem("userEmail");
             userStore.set(null);
             isDeleteModalOpen = false;
-            isAccountCardOpen = false;
+            isOpen = false;
             goto("/login");
         } catch (error) {
             console.error("Server connection failed during account deletion:", error);
@@ -71,31 +57,33 @@
     }
 </script>
 
-<div class="account-menu-wrapper">
-    <button
-        class="btn-avatar"
-        onclick={() => isAccountCardOpen = !isAccountCardOpen}
-        aria-label="Open account menu"
-    >
+<div class="wrapper">
+    <button class="avatar-btn" onclick={() => (isOpen = !isOpen)} aria-label="Open account menu">
         {user.initials}
     </button>
 
-    {#if isAccountCardOpen}
-        <div
-            class="account-card"
-            role="presentation"
-            onclick={(e) => e.stopPropagation()}
-        >
-            <p class="greeting">{user.greeting}</p>
-            <p class="email">{user.email}</p>
-
-            <div class="status-badge">
-                <span class="status-dot"></span> Logged in
+    {#if isOpen}
+        <div class="dropdown" role="presentation" onclick={(e) => e.stopPropagation()}>
+            <div class="dropdown-header">
+                <div class="avatar-lg">{user.initials}</div>
+                <div>
+                    <p class="greeting">{user.greeting}</p>
+                    <p class="email">{user.email}</p>
+                </div>
             </div>
 
-            <hr />
+            <div class="status-row">
+                <span class="status-dot"></span>
+                <span class="status-text">Logged in</span>
+            </div>
 
-            <button class="btn-danger" onclick={() => isDeleteModalOpen = true}>
+            <div class="dropdown-divider"></div>
+
+            <button class="btn-danger-outline" onclick={() => (isDeleteModalOpen = true)}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
                 Delete account
             </button>
         </div>
@@ -103,166 +91,188 @@
 </div>
 
 {#if isDeleteModalOpen}
-    <div
-        class="modal-backdrop"
-        role="button"
-        tabindex="-1"
-        onclick={() => isDeleteModalOpen = false}
-        onkeydown={(e) => { if (e.key === 'Escape') isDeleteModalOpen = false; }}
-    >
-        <div class="modal-content" role="presentation" onclick={(e) => e.stopPropagation()}>
-            <h3>Delete account?</h3>
-            <p>Are you absolutely sure? This action cannot be undone and all your saved passwords will be permanently lost.</p>
-
+    <div class="backdrop" role="button" tabindex="-1"
+        onclick={() => (isDeleteModalOpen = false)}
+        onkeydown={(e) => { if (e.key === "Escape") isDeleteModalOpen = false; }}>
+        <div class="modal" role="presentation" onclick={(e) => e.stopPropagation()}>
+            <div class="modal-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </div>
+            <h3 class="modal-title">Delete account?</h3>
+            <p class="modal-body">This action is permanent and cannot be undone. All your saved passwords will be lost.</p>
             <div class="modal-actions">
-                <button type="button" class="btn-secondary" onclick={() => isDeleteModalOpen = false}>Cancel</button>
-                <button type="button" class="btn-confirm-delete" onclick={confirmDeleteAccount}>Yes, delete permanently</button>
+                <button class="btn-secondary" onclick={() => (isDeleteModalOpen = false)}>Cancel</button>
+                <button class="btn-danger" onclick={confirmDeleteAccount}>Delete permanently</button>
             </div>
         </div>
     </div>
 {/if}
 
 <style>
-    .btn-avatar {
-        background-color: #0284c7;
-        color: #ffffff;
+    .wrapper { position: relative; }
+
+    .avatar-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background-color: var(--color-primary);
+        color: var(--color-on-primary);
         border: none;
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
         font-weight: 600;
-        font-size: 14px;
+        font-size: 13px;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 0 0 2px transparent;
-        transition: box-shadow 0.2s;
-    }
-    .btn-avatar:hover { box-shadow: 0 0 0 2px #38bdf8; }
-
-    .account-menu-wrapper {
-        position: relative;
+        transition: box-shadow 0.15s;
     }
 
-    .account-card {
+    .avatar-btn:hover { box-shadow: 0 0 0 3px var(--color-primary-muted); }
+
+    .dropdown {
         position: absolute;
-        top: 48px;
+        top: calc(100% + 10px);
         right: 0;
-        background-color: #1e293b;
-        border: 1px solid #334155;
-        border-radius: 14px;
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-xl);
         padding: 20px;
-        width: 260px;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
-        z-index: 100;
-        text-align: center;
+        width: 280px;
+        box-shadow: var(--shadow-lg);
+        z-index: 300;
     }
 
-    .account-card .greeting {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 600;
-        color: #f8fafc;
-    }
-
-    .account-card .email {
-        margin: 4px 0 12px 0;
-        font-size: 13px;
-        color: #94a3b8;
-    }
-
-    .status-badge {
-        display: inline-flex;
+    .dropdown-header {
+        display: flex;
         align-items: center;
-        gap: 6px;
-        background-color: rgba(16, 185, 129, 0.1);
-        color: #10b981;
-        padding: 4px 10px;
-        border-radius: 100px;
-        font-size: 12px;
-        font-weight: 500;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .avatar-lg {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-full);
+        background-color: var(--color-primary);
+        color: var(--color-on-primary);
+        font-weight: 600;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: none;
+    }
+
+    .greeting { margin: 0; font-size: 14px; font-weight: 500; color: var(--color-text); }
+    .email { margin: 2px 0 0; font-size: 12px; color: var(--color-text-secondary); word-break: break-all; }
+
+    .status-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
     }
 
     .status-dot {
-        width: 6px;
-        height: 6px;
-        background-color: #10b981;
+        width: 8px;
+        height: 8px;
         border-radius: 50%;
+        background-color: var(--color-success);
+        flex-shrink: 0;
+        transition: none;
     }
 
-    .account-card hr {
-        border: 0;
-        height: 1px;
-        background-color: #334155;
-        margin: 16px 0;
-    }
+    .status-text { font-size: 12px; color: var(--color-text-secondary); }
 
-    .btn-danger {
+    .dropdown-divider { height: 1px; background-color: var(--color-border); margin-bottom: 16px; }
+
+    .btn-danger-outline {
         width: 100%;
-        background-color: rgba(239, 68, 68, 0.1);
-        border: 1px solid rgba(239, 68, 68, 0.2);
-        color: #f87171;
-        padding: 8px 12px;
-        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background-color: var(--color-error-bg);
+        border: 1px solid var(--color-error-border);
+        color: var(--color-error);
+        padding: 9px 14px;
+        border-radius: var(--radius-md);
         font-size: 13px;
         font-weight: 500;
         cursor: pointer;
-        transition: background-color 0.2s, color 0.2s;
+        transition: background-color 0.15s;
     }
-    .btn-danger:hover { background-color: #ef4444; color: #ffffff; }
 
-    .modal-backdrop {
+    .btn-danger-outline:hover { background-color: var(--color-error); color: white; border-color: var(--color-error); }
+
+    /* Modal */
+    .backdrop {
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(15, 23, 42, 0.6);
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
         backdrop-filter: blur(4px);
         display: flex;
-        justify-content: center;
         align-items: center;
+        justify-content: center;
         z-index: 1000;
     }
 
-    .modal-content {
-        background-color: #1e293b;
-        border: 1px solid #334155;
-        padding: 24px;
-        border-radius: 12px;
+    .modal {
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-xl);
+        padding: 32px;
         max-width: 400px;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        width: 90%;
+        text-align: center;
+        box-shadow: var(--shadow-xl);
     }
 
-    .modal-content h3 { margin: 0 0 10px 0; color: #f8fafc; }
-    .modal-content p { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin: 0 0 24px 0; }
-
-    .modal-actions {
+    .modal-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: var(--radius-full);
+        background-color: var(--color-error-bg);
+        color: var(--color-error);
         display: flex;
-        justify-content: flex-end;
-        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        transition: none;
     }
+
+    .modal-title { font-size: 18px; font-weight: 500; color: var(--color-text); margin: 0 0 10px; }
+    .modal-body { font-size: 14px; color: var(--color-text-secondary); line-height: 1.6; margin: 0 0 28px; }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
 
     .btn-secondary {
-        background-color: #334155;
-        color: #cbd5e1;
-        border: none;
-        padding: 10px 16px;
-        border-radius: 6px;
-        cursor: pointer;
+        background-color: var(--color-surface-variant);
+        color: var(--color-text-secondary);
+        border: 1px solid var(--color-border);
+        padding: 10px 20px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
         font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s;
     }
-    .btn-secondary:hover { background-color: #475569; }
+    .btn-secondary:hover { background-color: var(--color-border); }
 
-    .btn-confirm-delete {
-        background-color: #ef4444;
+    .btn-danger {
+        background-color: var(--color-error);
         color: white;
         border: none;
-        padding: 10px 16px;
-        border-radius: 6px;
-        cursor: pointer;
+        padding: 10px 20px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
         font-weight: 500;
+        cursor: pointer;
+        transition: opacity 0.15s;
     }
-    .btn-confirm-delete:hover { background-color: #dc2626; }
+    .btn-danger:hover { opacity: 0.88; }
 </style>

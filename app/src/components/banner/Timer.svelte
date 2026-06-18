@@ -4,123 +4,107 @@
     import { userStore } from "../../lib/userStore";
 
     let timeRemaining = $state(0);
-    let intervalId: any;
+    let intervalId: ReturnType<typeof setInterval> | undefined;
 
     function getTokenExpiration(token: string): number | null {
         try {
-            const payloadBase64 = token.split('.')[1];
-            const payloadJson = atob(payloadBase64); 
-            const payload = JSON.parse(payloadJson);
+            const payload = JSON.parse(atob(token.split(".")[1]));
             return payload.exp * 1000;
-        } catch (e) {
+        } catch {
             return null;
         }
     }
 
     function updateTimer() {
-        const token = localStorage.getItem('userToken')
-
-        if (!token) {
-            logout()
-            return;
-        }
-
-        const expirationTime = getTokenExpiration(token);
-
-        if (!expirationTime) {
-            logout();
-            return;
-        }
-
-        const now = Date.now();
-        const difference = expirationTime - now;
-
-        if (difference <= 0) {
-            logout()
-        } else {
-            timeRemaining = Math.floor(difference / 1000)
-        }
+        const token = localStorage.getItem("userToken");
+        if (!token) { logout(); return; }
+        const exp = getTokenExpiration(token);
+        if (!exp) { logout(); return; }
+        const diff = exp - Date.now();
+        if (diff <= 0) { logout(); } else { timeRemaining = Math.floor(diff / 1000); }
     }
 
     function logout() {
-        clearInterval(intervalId)
-        localStorage.removeItem('userToken');
-        localStorage.removeItem('userEmail');
+        clearInterval(intervalId);
+        localStorage.removeItem("userToken");
+        localStorage.removeItem("userEmail");
         userStore.set(null);
-        goto('/login')
+        goto("/login");
     }
 
-    let formattedTime = $derived(() => {
+    const formattedTime = $derived(() => {
         if (timeRemaining <= 0) return "00:00";
-        const minutes = Math.floor(timeRemaining / 60);
-        const seconds = timeRemaining % 60;
-        return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        const m = Math.floor(timeRemaining / 60);
+        const s = timeRemaining % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     });
 
-    onMount(() => {
-        updateTimer();
-        intervalId = setInterval(updateTimer, 1000);
-    });
-
-    onDestroy(() => {
-        if (intervalId) clearInterval(intervalId);
-    });
+    onMount(() => { updateTimer(); intervalId = setInterval(updateTimer, 1000); });
+    onDestroy(() => { if (intervalId) clearInterval(intervalId); });
 </script>
 
-<div>
-    <div class="session-timer" class:warning={timeRemaining < 60}>
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="timer-icon">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+<div class="timer-group">
+    <div class="session-chip" class:warning={timeRemaining > 0 && timeRemaining < 60}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
         </svg>
-        <span>Session expires in: <strong>{formattedTime()}</strong></span>
+        <span>{formattedTime()}</span>
     </div>
 
-    <button onclick={logout} class="btn-logout">Log out</button>
+    <button onclick={logout} class="btn-logout" title="Log out" aria-label="Log out">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+    </button>
 </div>
 
-<style> 
-    .session-timer {
+<style>
+    .timer-group {
         display: flex;
         align-items: center;
-        gap: 8px;
-        background: #1e2530;
-        padding: 8px 16px;
-        border-radius: 100px;
-        font-size: 14px;
-        color: #94a3b8;
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        gap: 6px;
     }
 
-    .session-timer strong {
-        color: #a8c7fa;
+    .session-chip {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background-color: var(--color-surface-variant);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-full);
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--color-text-secondary);
+        white-space: nowrap;
+        transition: border-color 0.2s, background-color 0.2s;
     }
 
-    .timer-icon {
-        width: 18px;
-        height: 18px;
-        color: #a8c7fa;
-    }
-
-    .session-timer.warning {
-        border-color: #f87171;
-        background: rgba(248, 113, 113, 0.05);
-        color: #f87171;
-    }
-    .session-timer.warning strong, .session-timer.warning .timer-icon {
-        color: #f87171;
+    .session-chip.warning {
+        border-color: var(--color-error-border);
+        color: var(--color-error);
+        background-color: var(--color-error-bg);
     }
 
     .btn-logout {
-        background: none;
-        border: 1px solid #f87171;
-        color: #f87171;
-        padding: 8px 16px;
-        border-radius: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        background: transparent;
+        border: none;
+        border-radius: var(--radius-full);
+        color: var(--color-text-secondary);
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background-color 0.15s, color 0.15s;
     }
 
     .btn-logout:hover {
-        background: rgba(248, 113, 113, 0.1);
+        background-color: var(--color-error-bg);
+        color: var(--color-error);
     }
 </style>
